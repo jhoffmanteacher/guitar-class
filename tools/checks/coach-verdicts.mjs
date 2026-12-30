@@ -292,7 +292,7 @@ function checkCoachVerdicts() {
     const DIAG = JSON.parse(run('JSON.stringify(CHORD_DIAGRAMS)'));
     const LOOPS = JSON.parse(run('JSON.stringify(CC_POWER_PROGRESSIONS)'));
     const GROUP_IDS = JSON.parse(run('JSON.stringify(CC_POWER_GROUPS.map(g => g.id))'));
-    const OPEN_LOOPS = run('CC_PROGRESSIONS.length');
+    const OPEN_LOOPS = run('CC_PROGRESSIONS.filter(p => !p.own).length');   // `own`: the pairs only the "Pick any two" lists reach (1gr)
     const played = n => (DIAG[n] ? DIAG[n].chord : []).filter(c => c[1] !== 'x');
     const rootOf = n => { const r = played(n)[0]; return r ? { string: r[0], fret: r[1] } : null; };
     const STR = { 6: ['low E', 'Mi grave'], 5: ['A', 'La'] };

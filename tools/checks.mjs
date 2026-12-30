@@ -70,6 +70,7 @@
      checks/practice-minutes.mjs 1dj 1cg
      checks/tooling.mjs          1fh 1cv 1dw 1eq 1ed 1ea 1gg
      checks/lyrics.mjs           1gd
+     checks/linked-games.mjs     1gr
      checks/fingerview.mjs       1ge
      checks/sw.mjs               2 1cp 3 1ce 1bt
      checks.mjs (this file)      1dl 1dm 1dn 1do, and the pins of 1ap, 1ct, 1cs, 1bv and 1dz */
@@ -128,6 +129,7 @@ import { checkChromeWall, checkPartSizes, checkReviewLabels, checkTwiceEncoded, 
   checkPlantAFault, checkA11yRatchetPin } from './checks/tooling.mjs';
 import { checkLyricsPage } from './checks/lyrics.mjs';
 import { checkFingerView } from './checks/fingerview.mjs';
+import { checkLinkedGames } from './checks/linked-games.mjs';
 import { checkLinks, bumpServiceWorker, liveCheck } from './checks/sw.mjs';
 
 /* ── Pins that other tools read or rewrite in THIS file, by regex, so they stay here (their checks import them):
@@ -400,6 +402,7 @@ function checkNeverRules(sets) {
   await checkStrumCheck();
   await checkTestTakes();
   await checkPwTakeEvaluator();
+  checkLinkedGames();   // 1gr, in 1ca's sandbox
   await checkClampedSteps();   // after every other user of 1ca's sandbox: it draws every arcade done screen in it
   checkPracticeMinutes(i18nTable);
   checkNoStudentDataHook();

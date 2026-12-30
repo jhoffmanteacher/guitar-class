@@ -22,6 +22,8 @@
        FV_GAME.runUpBeats before the stop; keys 1-3 answer
      · the end: "You named N-1 of N chord changes", Play again faster moves one stop up and starts over at 0 of 0
      · Spanish: the question and the directions; at 1366x657 the question box sits inside the stage, nothing scrolls
+     · the drill's fretboard switch (names only on the stage, playing or not), "Check it with the mic" (Open Chord Check on the same two
+       chords, its charts hidden too) and that game's button back to the drill on the switch missed most
      · Close: the view gone, fvgame out of the address, the Games screen's Start still there; no page error
    Exit 0 when every check passes, 1 when one fails, 2 when it cannot run. */
 import { createServer } from 'node:http';
@@ -287,6 +289,42 @@ try {
     await pickSel('from', '3');
     const p3 = await p.ev(`fvS.drill.speeds.join() + ' ' + fvS.drill.edges.length`);
     check('the pickers: To C gives Em C Em C; From C swaps them (C to Em); Start at 68 BPM drops the slower rounds', p1 === 'Em>C Em C Em C' && p2 === 'C>Em CEm' && p3 === '68,74,80,86,92 ' + (2 + 5 * R), JSON.stringify([p1, p2, p3]));
+    /* THE FRETBOARD SWITCH and THE TWO GAMES' BUTTONS (2026-12-30): on as the drill opens; off while it plays, the stage has the chord names only
+       and the drill keeps its place; "Check it with the mic" opens Open Chord Check on the same two chords with its charts hidden too; that
+       game's done screen opens the drill on the switch missed most, over it, and Close comes back to it. */
+    const SW = () => p.ev(`(() => { const d = fvS.drawn, b = document.querySelector('#fv-root .fvd-neck'); return { on: b.getAttribute('aria-checked'), hidden: !!d.hidden, dots: d.chord ? d.chord.dots.length : 0, frets: d.frets.length, names: d.names.map(n => n.name).join(' '), label: d.label, playing: fvS.playing, legend: !document.querySelector('#fv-root .fv-legend').hidden }; })()`);
+    await p.click('#fv-root .fv-play');
+    await p.until(`fvS.playing`, 3000);
+    await DJ(2.4);
+    const s1 = await SW();
+    await p.click('#fv-root .fvd-neck');
+    const s2 = await SW();
+    await p.shot('fvn-13-drill-names-1366');
+    await DJ(0.4);
+    const s3 = await SW();
+    check('the fretboard switch: on as the drill opens; off while it plays leaves the names only (Em, "Next: C"; the count-in, only the first chord to come), still playing', s1.on === 'true' && !s1.hidden && s1.dots > 0 && s1.frets > 0 && s1.legend
+      && s2.on === 'false' && s2.hidden && s2.dots === 0 && s2.frets === 0 && !s2.legend && s2.playing && s2.label.name === 'Em' && s2.label.next === 'Next: C' && /Em C/.test(s2.names)
+      && s3.label.name === '' && s3.label.next === 'Next: C' && s3.playing, JSON.stringify([s1, s2, s3]));
+    await DJ(1 + 5 * R - 0.01);
+    await p.until(`fvS.drill.over`, 3000);
+    const lit = await p.ev(`(() => { const bg = q => getComputedStyle(document.querySelector('#fv-root ' + q)).backgroundColor; return { check: bg('.fvd-tocheck'), play: bg('.fv-play') }; })()`);
+    await p.click('#fv-root .fvd-tocheck');
+    await p.until(`!document.getElementById('fv-root') && !!document.querySelector('#cc-body .cc-startbar')`, 5000);
+    const k1 = await p.ev(`({ chords: ccPickChords(ccProgs()[cc.progIdx]).join(), rate: cc.rateIdx, sw: document.querySelector('#cc-body .cc-show-sw').getAttribute('aria-checked'), lists: [...document.querySelectorAll('#cc-body .cc-own-sel')].map(x => x.value).join(), inert: !!document.querySelector('#games-screen[inert]') })`);
+    check('"Check it with the mic", in Start\'s colour once every round is played: the view closes and the check opens on C and Em, one bar each, its charts hidden too', lit.check !== lit.play && k1.chords === 'C,Em' && k1.rate === 0 && k1.sw === 'false' && k1.lists === 'C,Em' && !k1.inert, JSON.stringify({ lit, k1 }));
+    await p.ev(`(() => { cc.phase = 'done'; cc.bpc = 4; cc.chords = ['C', 'Em']; cc.unreached = 0; cc.changes = [0, 1, 2, 3, 4, 5, 6].map(i => ({ from: i % 2 ? 'Em' : 'C', to: i % 2 ? 'C' : 'Em', result: i % 2 && i < 5 ? 'off' : 'ok' })); ccRenderDone(); return true; })()`);
+    await p.click('#cc-body .cc-practice');
+    const up2 = await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.drill && !!fvS.neck`, 25000);
+    const k2 = up2 && await p.ev(`({ a: fvS.drill.a, b: fvS.drill.b, sw: document.querySelector('#fv-root .fvd-neck').getAttribute('aria-checked') })`);
+    await p.click('#fv-root .fv-play');
+    const k3 = await p.until(`fvS.playing`, 3000);
+    await p.click('#fv-root .fv-close');
+    await sleep(200);
+    check('the check\'s done screen: "Practice Em \u2192 C with the fretboard" opens the drill on Em to C with the fretboard, it plays, and Close comes back to the done screen', k2 && k2.a === 'Em' && k2.b === 'C' && k2.sw === 'true' && k3 && await p.ev(`!document.getElementById('fv-root') && !!document.querySelector('#cc-body .coach-report') && cc.phase === 'done'`), JSON.stringify({ k2, k3 }));
+    await p.ev(`(gamesShow('fvnext'), true)`);
+    await p.click('#fvn-body [data-fvn=drill]');
+    await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.drill && !!fvS.neck`, 25000);
+    check('opened from the Games page again: the fretboard shows, Em to Am', await p.ev(`fvS.drill.a === 'Em' && fvS.drill.b === 'Am' && !fvS.drill.hide && !fvS.drawn.hidden`));
     await p.click('#fv-root .fv-close');
     await sleep(200);
     check('Close: the drill gone, the Start buttons still there', await p.ev(`!document.getElementById('fv-root') && !!document.querySelector('#fvn-body [data-fvn=drill]')`));

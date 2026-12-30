@@ -238,7 +238,7 @@ function fvOpen(id, opts){
   fvListen(root, 'keydown', fvKeydown);
   fvWatchSignOut();
   /* THE TWO-CHORD DRILL (fingerview-game.js): no song; the drill's own layout and clock. */
-  if(opts.game === 'drill' && typeof fvDrillNew === 'function'){ fvS.drill = fvDrillNew(); fvDrillLoad(); fvRender(); }
+  if(opts.game === 'drill' && typeof fvDrillNew === 'function'){ fvS.drill = fvDrillNew(opts.pair); fvDrillLoad(); fvRender(); }
   else fvLoadSong(id, opts.part, opts.gpart, false, opts.chords);
   if(fvS.debug) fvDebugHook();
 }
@@ -1031,6 +1031,7 @@ function fvNeckLayer(c){
 function fvDraw(bars){
   const s = fvS;
   if(!s || !s.ok || !s.g || !s.neck) return;
+  if(s.drill && s.drill.hide){ fvDrillDrawNames(bars); return; }   // THE FRETBOARD SWITCH (fingerview-game.js): chord names only
   const g = s.g, W = FV_STAGE.W, H = FV_STAGE.H, T = s.ok.T, nk = s.neck;
   const spb = fvSecPerBar();
   const laneAhead = FV_LANE_BEATS / T.bpb;

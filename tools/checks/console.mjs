@@ -1465,7 +1465,7 @@ async function checkUsageCounts(ctx) {
   const calls = [];
   for (const [where, s] of [['the app parts', appSrc], ['the Arcade parts', coachSrc], ['fab-tools.js', fabSrc]])
     for (const a of callArgs(stripJsComments(s))) calls.push({ where, a: a.replace(/\s+/g, ' '), lits: [...a.matchAll(/'([^'\\]*)'|"([^"\\]*)"/g)].map(x => x[1] ?? x[2]) });
-  is(calls.length === 9, `${calls.length} countToolOpen(...) calls in the site (pinned 9 on 2026-12-18: fab-tools.js togglePopup, coach-core.js coachOpen twice, coach-hub.js gamesOpenGame, app/activities-2.js caCountCardOpen, app/review.js startRec, app/save.js openJourneyTab, countJourneyLinkClick and simLinkClick); a new one needs its id in TEACHER_USAGE_FIXED (teacher-usage.js) and this pin moved`);
+  is(calls.length === 10, `${calls.length} countToolOpen(...) calls in the site (pinned 10 on 2026-12-30: fab-tools.js togglePopup, coach-core.js coachOpen twice, coach-hub.js gamesOpenGame and fvnPractice, app/activities-2.js caCountCardOpen, app/review.js startRec, app/save.js openJourneyTab, countJourneyLinkClick and simLinkClick); a new one needs its id in TEACHER_USAGE_FIXED (teacher-usage.js) and this pin moved`);
   const counted = new Set(calls.flatMap(c => c.lits));
   const blind = calls.filter(c => !c.lits.length), unlisted = calls.flatMap(c => c.lits.filter(l => !FIXED.includes(l) && !FAMILIES.includes(l)).map(l => `${c.where}: countToolOpen(${c.a}) counts '${l}'`));
   is(!blind.length, `${blind.map(c => `${c.where}: countToolOpen(${c.a})`).join('; ')} names no id this check can read: write the id (or its 'game-' / 'journey-' family) as a string in the call`);

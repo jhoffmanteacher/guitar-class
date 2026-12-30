@@ -34,11 +34,22 @@ const CC_PROGRESSIONS = [
      G G Em Em C D G G) is G – Em – C – D above, which now names the song under its chords (`songKey`, ccRenderSetup);
      these are the two of its four switches the 2-chord list lacked (Em ↔ C and G ↔ D were there). At the END, so a
      remembered pick (ccProg, an index) still names the same loop; they draw in the 2-chord list by their length. */
-  { chords: ['G','Em'] }, { chords: ['C','D'] }
+  { chords: ['G','Em'] }, { chords: ['C','D'] },
+  /* THE PRACTICE'S RANDOM SETS (Jonathan, 2026-12-30: "the same chords in both"): Random 4 drawn from the two smaller sets the animator's
+     drill offers (FV_DRILL.pools; its third is all nine, Random 4 above). `pool` is what ccRandomFour draws from. */
+  { random: true, chords: ['Em','Am','Dm','C'], pool: ['Em','Am','Dm','C'], randomKey: 'RANDOM4A' },
+  { random: true, chords: ['Em','Am','Dm','C'], pool: ['Em','Am','Dm','C','F','G'], randomKey: 'RANDOM4B' }
 ];
 /* Pool the Random-4 mode draws four distinct chords from each round. Kept to the
    open chords students know, so any draw is playable. */
 const CC_RANDOM_POOL = ['C','G','D','A','E','Am','Em','Dm','F'];
+/* ANY TWO CHORDS (Jonathan, 2026-12-30, "Link them, add a hide switch"): the pairs of the nine open chords the list above does not name, so the
+   two games can hold the same two. In the order the animator's pickers list the chords (FV_DRILL.chords). `own`: no button of its own; the
+   setup's "Pick any two" lists reach it (ccPickOwn). Added after everything above, so a remembered pick (ccProg, an index) keeps its loop.
+   No new kind of change: Random 4 already asks for any of the nine after any other. */
+const CC_OWN_CHORDS = ['Em','Am','Dm','C','F','G','D','A','E'];
+function ccPairIdx(a, b){ return CC_PROGRESSIONS.findIndex(p => !p.random && p.chords.length === 2 && a !== b && p.chords.includes(a) && p.chords.includes(b)); }
+CC_OWN_CHORDS.forEach((a, i) => CC_OWN_CHORDS.slice(i + 1).forEach(b => { if (ccPairIdx(a, b) < 0) CC_PROGRESSIONS.push({ chords: [a, b], own: true }); }));
 /* How often the chord switches. bpc = beats per chord; slots = chord positions
    in a round (so slots − 1 graded changes). Faster rates run fewer slots so the
    round stays a sensible length — every-bar ≈ 32 beats, every-beat ≈ 16. */
@@ -246,9 +257,9 @@ function ccStop(){
 }
 
 function ccBody(){ return document.getElementById('cc-body'); }
-/* Draw four distinct chords from the pool, in random order — the Random-4 mode. */
-function ccRandomFour(){
-  const pool = CC_RANDOM_POOL.slice(), pick = [];
+/* Draw four distinct chords from the pool, in random order — the Random-4 mode (`from`: a loop's own smaller pool). */
+function ccRandomFour(from){
+  const pool = (from || CC_RANDOM_POOL).slice(), pick = [];
   for (let i = 0; i < 4 && pool.length; i++){
     pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   }
@@ -263,8 +274,13 @@ function ccRandomPair(){
 }
 /* The chords of one round: the loop's own, or a fresh draw for a random one. */
 function ccPickChords(progDef){
-  if (!progDef.random) return progDef.chords;
-  return ccIsPower() ? ccRandomPair() : ccRandomFour();
+  if (!progDef.random) return ccLoopChords(progDef);
+  return ccIsPower() ? ccRandomPair() : ccRandomFour(progDef.pool);
+}
+/* A loop's chords, a pair the student picked in the lists (cc.own) in the order they picked it. */
+function ccLoopChords(progDef){
+  const o = !ccIsPower() && cc && cc.own;
+  return o && o[0] && o[1] && !progDef.random && progDef.chords.length === 2 && progDef.chords.includes(o[0]) && progDef.chords.includes(o[1]) ? o.slice() : progDef.chords;
 }
 /* The chords of the round about to start. Start on the setup screen draws
    (ccPickChords); Again / -10 / +10 on the done screen (`again`) replay the
@@ -296,9 +312,30 @@ function ccSetup(mode){
   if (!(progIdx >= 0 && progIdx < (power ? CC_POWER_PROGRESSIONS : CC_PROGRESSIONS).length)) progIdx = 0;
   if (!(bpm >= (power ? CC_POWER_BPM_MIN : CC_BPM_MIN) && bpm <= CC_BPM_MAX)) bpm = power ? CC_POWER_START_BPM : 60;
   if (!(rateIdx >= 0 && rateIdx < CC_RATES.length)) rateIdx = power ? CC_BEAT_IDX : 0;   // Power Chord Switch opens on every beat
+  /* Opened from the practice (ccOpenAsked): its chords, one bar each as they are there, and remembered as a pick is. Back from the done screen: the
+     charts switch and the order of the two chords stay as they were. A game opened from the Games page starts with the charts shown. */
+  const asked = power ? null : ccAsked, before = !power && cc && cc.mode === 'open' ? cc : null;
+  if (asked){
+    progIdx = asked.idx; rateIdx = 0;
+    try { sessionStorage.setItem('ccProg', String(progIdx)); sessionStorage.setItem('ccRate', '0'); } catch(e){}
+  }
   cc = { phase: 'setup', mode: power ? 'power' : 'open', progIdx, rateIdx, bpm, micOn: false, timeouts: [] };
   cc.openCheck = true;   // the whole-strum check (coach-opencheck.js) judges each strum: Change Up against the nine open chords, Power Chord Switch against the power chords (Jonathan, 2026-12-21, both)
+  if (!power){ cc.own = asked ? asked.own : before ? before.own : null; cc.hideCharts = asked ? asked.hide : !!(before && before.hideCharts); }
   ccRenderSetup();
+}
+/* FROM THE PRACTICE (Jonathan, 2026-12-30: "a button each way, the same chords in both"). The animator's chord drill (fvDrillCheck)
+   opens this game on the chords the student was practicing: `pair` its two, or `pool` the set its random chords come from. `hide`: the fretboard was
+   hidden there, so the chord charts are here; a student who hid the charts before going to practice keeps that too. In this page's memory only, used
+   up by the one ccSetup() that gamesOpenGame() runs. False when this game has no such loop (nothing opens). */
+let ccAsked = null;
+function ccOpenAsked(pair, pool, hide){
+  const same = (x, y) => x.length === y.length && x.every(n => y.includes(n));
+  const idx = pool ? CC_PROGRESSIONS.findIndex(p => p.random && same(p.pool || CC_RANDOM_POOL, pool)) : ccPairIdx(pair[0], pair[1]);
+  if (idx < 0) return false;
+  ccAsked = { idx, own: pool ? null : pair.slice(0, 2), hide: !!hide || !!(cc && cc.mode === 'open' && cc.hideCharts) };
+  try { gamesOpenGame('cc'); } finally { ccAsked = null; }
+  return true;
 }
 /* TEST TAKES (2026-12-14; the teacher-only page #test-takes, coach-recordings.js testTakesRecord). The teacher records known open-chord
    changes to measure Change Up's check in a quiet room. The page hands this game a loop (`tt.chords`: G-D-Em-C, or Am-Dm-C-F, which no
@@ -317,9 +354,49 @@ function ccTestStart(tt){
 function ccPickProg(i){
   if (!cc) return;
   cc.progIdx = i;
+  if (!ccIsPower()) cc.own = null;                          // a loop's own button: its chords in the order it names them
   if (ccIsPower() && !ccProgs()[i].song) cc.lastPair = i;   // the pair the songs view's back button comes back to
   try { sessionStorage.setItem(ccSk('Prog'), String(i)); } catch(e){}
   ccRenderSetup();
+}
+
+/* PICK ANY TWO: the two lists under Change Up's 2-chord loops. They show the pair being played, or are blank on a longer loop; the loop changes once
+   both are picked. Picking the other list's chord swaps the two, as the animator's pickers do. The redraw replaces the list just used, so focus goes
+   back to it. */
+function ccOwnShown(){
+  const pr = CC_PROGRESSIONS[cc.progIdx];
+  if (!pr.random && pr.chords.length === 2 && !(cc.own && !(cc.own[0] && cc.own[1]))) return ccLoopChords(pr).slice();
+  return cc.own ? cc.own.slice() : ['', ''];
+}
+function ccPickOwn(side, v){
+  if (!cc || ccIsPower() || !CC_OWN_CHORDS.includes(v)) return;
+  const two = ccOwnShown(), other = 1 - side;
+  if (two[other] === v) two[other] = two[side];
+  two[side] = v;
+  const i = ccPairIdx(two[0], two[1]);
+  if (i >= 0) ccPickProg(i);
+  cc.own = two;
+  ccRenderSetup();
+  const el = document.getElementById('cc-own-' + side);
+  if (el) el.focus();
+}
+function ccOwnHtml(){
+  const two = ccOwnShown();
+  const list = side => `<select class="cc-own-sel" id="cc-own-${side}" aria-label="${escAttr(t(side ? 'games.cc.own.second' : 'games.cc.own.first'))}" onchange="ccPickOwn(${side}, this.value)">`
+    + (two[side] ? '' : `<option value="" selected>&#x2013;</option>`)
+    + CC_OWN_CHORDS.map(n => `<option value="${escAttr(n)}"${n === two[side] ? ' selected' : ''}>${escHtml(n)}</option>`).join('') + `</select>`;
+  return `<span class="cc-own${CC_PROGRESSIONS[cc.progIdx].own ? ' active' : ''}"><span class="cc-own-lab">${escHtml(t('games.cc.own.label'))}</span>${list(0)}<span aria-hidden="true">&#x2194;</span>${list(1)}</span>`;
+}
+/* THE CHARTS SWITCH (Jonathan, 2026-12-30: "a switch to hide the fretboard or chord charts"), on Change Up's setup and done screens: whether the chord
+   charts stay up while the round plays. On as the game opens; kept in cc, so it lasts until the student leaves the game. The setup's own charts
+   always show. */
+function ccChartsSwitchHtml(){
+  return `<button type="button" class="cc-show-sw" role="switch" aria-checked="${!cc.hideCharts}" onclick="ccSetCharts(this)"><span class="cc-show-track" aria-hidden="true"><span class="cc-show-knob"></span></span>${escHtml(t('games.cc.showCharts'))}</button>`;
+}
+function ccSetCharts(btn){
+  if (!cc || ccIsPower()) return;
+  cc.hideCharts = !cc.hideCharts;
+  if (btn) btn.setAttribute('aria-checked', String(!cc.hideCharts));
 }
 
 /* A song's button on the pairs view: opens the songs view on that song's first switch. */
@@ -435,8 +512,8 @@ function ccRenderSetup(msg){
         .map(([len, title]) => [pr => pr.chords.length === len, title]);
   /* A Change Up loop that is a class song's (songKey: Stand By Me's G – Em – C – D) names the song on a second line, as
      the speed buttons do. */
-  const pillOf = (pr, i) =>
-    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? gcIco('dice') + ' ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}${pr.songKey ? `<span class="cc-rate-sub">${escHtml(t(pr.songKey))}</span>` : ''}</button>`;
+  const pillOf = (pr, i) => pr.own ? '' :
+    `<button type="button" class="ts-btn${i === cc.progIdx ? ' active' : ''}" onclick="ccPickProg(${i})">${pr.random ? gcIco('dice') + ' ' + t(power ? 'games.pw.randomPair' : 'games.cc.randomFour') : escHtml((pr.song ? pr.chords.map(pwChordName) : pr.chords).join(pr.chords.length === 2 ? ' ↔ ' : ' – '))}${pr.songKey ? `<span class="cc-rate-sub">${escHtml(t(pr.songKey))}</span>` : pr.random && !power ? `<span class="cc-rate-sub">${escHtml(pr.pool ? pr.pool.join(' ') : t('games.cc.randomAll', { n: CC_RANDOM_POOL.length }))}</span>` : ''}</button>`;
   /* Songs: one row of switch buttons per song, under the song's name (a song
      title is not a .cc-group-title: the games' title count stays one per group). */
   const songRows = () => {
@@ -464,7 +541,7 @@ function ccRenderSetup(msg){
   const pills = songsView
     ? `<div class="cc-songs">${songRows()}</div>`
     : groups.map(([inGroup, title], gi) =>
-      `<div class="cc-group"><div class="cc-group-title">${title}</div><div class="fret-levels">` + (power && CC_POWER_GROUPS[gi].id === 'song' ? songButtons() : ccProgs().map((pr, i) => inGroup(pr) ? pillOf(pr, i) : '').join('')) + `</div></div>`).join('');
+      `<div class="cc-group"><div class="cc-group-title">${title}</div><div class="fret-levels">` + (power && CC_POWER_GROUPS[gi].id === 'song' ? songButtons() : ccProgs().map((pr, i) => inGroup(pr) ? pillOf(pr, i) : '').join('')) + `</div>${!power && gi === 0 ? ccOwnHtml() : ''}</div>`).join('');
   const viewTabs = '';
   const prog = ccProgs()[cc.progIdx];
   const rate = CC_RATES[cc.rateIdx] || CC_RATES[0];
@@ -523,8 +600,8 @@ function ccRenderSetup(msg){
   const startBtn = `<button type="button" class="coach-start" onclick="ccStart()">&#x25B6; ${prog.ladder ? t('games.pw.ladder.start', { n: CC_LADDER_ROUNDS }) : t('games.cc.startButton', { slots: rate.slots })}</button>`;
   /* A pair and a song switch both draw their two large charts; a song switch adds the three tempos. */
   const pic = prog.random
-    ? `<div class="coach-note">${gcIco('dice')} ${t(power ? 'games.pw.randomNote' : 'games.cc.randomNote')}</div>`
-    : ccDiagramsHtml(prog.chords, null, undefined, prog.shapes);
+    ? `<div class="coach-note">${gcIco('dice')} ${prog.pool ? escHtml(t('games.cc.randomFrom', { chords: prog.pool.join(' ') })) : t(power ? 'games.pw.randomNote' : 'games.cc.randomNote')}</div>`
+    : ccDiagramsHtml(ccLoopChords(prog), null, undefined, prog.shapes);
   const ladderNote = prog.ladder ? `<div class="coach-note"><strong>${t('games.pw.ladder.intro', { rounds: CC_LADDER_ROUNDS })}</strong><br><span id="cc-ladder-note">${ccLadderNoteText(cc.bpm)}</span></div>` : '';
   const tip = `<div class="coach-tip" id="cc-tip">${ccTipHtml()}</div>`;
   /* How to play (the tip) stays open under the charts, in the right column in both games. The mic advice (one short
@@ -547,7 +624,7 @@ function ccRenderSetup(msg){
        ${coachFootHtml(true)}`
     : `${note}<div class="cc-up-groups">${pills}</div>
        <div class="cc-cols">
-         <div class="cc-col-set">${speedRow}${bpmRow}${micFold}<div class="cc-startbar">${startBtn}</div></div>
+         <div class="cc-col-set">${speedRow}${bpmRow}${micFold}<div class="cc-startbar">${startBtn}${ccChartsSwitchHtml()}</div></div>
          <div class="cc-col-pic">${pic}${tip}</div>
        </div>
        ${coachFootHtml()}`;
@@ -669,7 +746,7 @@ function ccBeginStage(){
   ccBody().innerHTML = ccIsPower()
     ? `<div class="cc-cols cc-cols-play${cc.ladder ? ' cc-ladder-play' : ''}"><div class="cc-col-set">${ccRecBadge()}${stageLabel}<div class="coach-count" id="cc-count">&nbsp;</div></div>` +
       `<div class="cc-col-pic">${ccDiagramsHtml(prog, prog[0], undefined, cc.shapes)}</div></div>`
-    : ccTestBadge() + `<div class="coach-count" id="cc-count">&nbsp;</div>` + ccDiagramsHtml(prog, prog[0]);
+    : ccTestBadge() + `<div class="coach-count" id="cc-count">&nbsp;</div>` + (cc.hideCharts ? ccNowHtml() : ccDiagramsHtml(prog, prog[0]));   // no charts: the first chord's name and the one after it
   /* The round's own tempo sets its count-in (a song switch's later rounds can be at 60 or more, and the play screen's buttons move them). */
   const countIn = ccCountInBeats(cc.stageBpms[cc.stage]);
   cc.countIns = (cc.countIns || []).slice();
@@ -810,12 +887,9 @@ function ccRenderPlay(){
   const chips = cc.changes.map((c, i) =>
     `<span class="coach-chip pending" id="cc-chip-${i}" title="${escAttr(t('games.cc.changeTooltip', { from: pwChordName(c.from), to: pwChordName(c.to) }))}">${ccChipInner(c)}</span>`
   ).join('');
-  const now = `<div class="cc-now">
-       <div class="cc-chord" id="cc-chord" data-key="${escAttr(cc.seq[0])}">${pwChordHtml(cc.seq[0])}</div>
-       <div class="cc-next" id="cc-next">${escHtml(ccNextText(0))}</div>
-     </div>
+  const now = `${ccNowHtml()}
      <div class="cc-beats" id="cc-beats"><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span><span class="cc-pip"></span></div>`;
-  const charts = ccDiagramsHtml(cc.chords, cc.seq[0], undefined, cc.shapes);
+  const charts = cc.hideCharts ? '' : ccDiagramsHtml(cc.chords, cc.seq[0], undefined, cc.shapes);
   /* The tempo buttons of the round being played (ccLiveBpm): −5 · the tempo · +5. In a pair it is the whole control (the line
      is the BPM); a song switch puts its round line (#cc-stage) between the buttons, and its next-round buttons under it. */
   const liveRow = (mid) => `<div class="coach-bpm-row">
@@ -846,6 +920,13 @@ function ccRenderPlay(){
     : ccTestBadge() + now + charts + rest;
 }
 
+/* The first chord's name, large, and the one after it (ccBeatTick moves both on). */
+function ccNowHtml(){
+  return `<div class="cc-now">
+       <div class="cc-chord" id="cc-chord" data-key="${escAttr(cc.seq[0])}">${pwChordHtml(cc.seq[0])}</div>
+       <div class="cc-next" id="cc-next">${escHtml(ccNextText(0))}</div>
+     </div>`;
+}
 /* The "next:" line under the big chord name. Power Chord Switch adds how the
    hand gets there (pwMoveHint) — that move is the whole game. */
 function ccNextText(slotIdx){
@@ -1314,11 +1395,12 @@ function ccRenderDone(){
   const r = ok / total;
 
   /* Which switch hurt most? */
-  const tally = {};
+  const tally = {}, pairOf = {};
   cc.changes.forEach(c => {
-    if (c.result !== 'ok'){
+    if (c.result !== 'ok' && !c.neverReached){   // a change a Stop left unplayed is not one to practice
       const k = pwChordName(c.from) + ' → ' + pwChordName(c.to);
       tally[k] = (tally[k] || 0) + 1;
+      pairOf[k] = [c.from, c.to];
     }
   });
   const worst = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0] || null;
@@ -1403,6 +1485,10 @@ function ccRenderDone(){
   const rec0 = firmer || stoppedClean || noneReached || silentStop ? 'same' : r >= 0.85 ? 'up' : r >= 0.5 ? 'same' : 'down';
   /* Never recommend a step the tempo cannot take (Change Up's lit button; Power Chord Switch's row clamps on its own). */
   const rec = (rec0 === 'up' && ccDoneAtTop()) || (rec0 === 'down' && ccDoneAtFloor()) ? 'same' : rec0;
+  /* TO THE PRACTICE (Jonathan, 2026-12-30): below 85%, a button that opens the animator's drill on the switch that went wrong most (coach-hub.js
+     fvnPractice); its Close comes back to this screen. Not after a Stop that says nothing about any change. Change Up only: the drill has open chords. */
+  const toPractice = !ccIsPower() && worst && r < 0.85 && !stoppedClean && !noneReached && !silentStop
+    ? `<button type="button" class="tp-btn cc-practice" onclick="fvnPractice(${jsonAttrArg(pairOf[worst][0])}, ${jsonAttrArg(pairOf[worst][1])})">${gcIco('guitar')} ${escHtml(t('games.cc.practiceBtn', { worst }))}</button>` : '';
   /* A song switch: how each round went, at its own tempo. */
   /* Power Chord Switch: a −5 / +5 row
      with the tempo between, as on the setup screen, and one big "Again at N BPM" that plays it. The row opens on the tempo the
@@ -1439,7 +1525,9 @@ function ccRenderDone(){
      ${breakdown}
      <div class="coach-strip">${chips}</div>
      <div class="coach-crit-note">${escHtml(advice)}</div>
+     ${toPractice}
      ${actions}
+     ${ccIsPower() ? '' : ccChartsSwitchHtml()}
      ${backBottom}
      ${coachFootHtml(ccIsPower())}</div>`;
 }

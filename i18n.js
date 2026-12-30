@@ -2351,6 +2351,19 @@
       es: 'Baja 5 BPM e inténtalo de nuevo.' },
     'games.cc.advice.practiceWorst': { en: 'Practice just {worst} on its own — {early}.',
       es: 'Practica solo {worst} por separado — {early}.' },
+    // The done screen's button to the animator's drill on the switch that went wrong most (coach-chords.js toPractice).
+    'games.cc.practiceBtn': { en: 'Practice {worst} with the fretboard',
+      es: 'Practica {worst} con el diapasón' },
+    // The switch on the setup and done screens (ccChartsSwitchHtml): charts on screen while the round plays, or names only.
+    'games.cc.showCharts': { en: 'Show chord charts while you play',
+      es: 'Mostrar diagramas mientras tocas' },
+    // The two lists under the 2-chord loops (ccOwnHtml).
+    'games.cc.own.label': { en: 'Pick any two:',
+      es: 'Elige dos:' },
+    'games.cc.own.first': { en: 'First chord',
+      es: 'Primer acorde' },
+    'games.cc.own.second': { en: 'Second chord',
+      es: 'Segundo acorde' },
     'games.cc.advice.tryAgainSteady': { en: 'Try it again at this speed until it feels steady.',
       es: 'Inténtalo de nuevo a esta velocidad hasta que se sienta estable.' },
     'games.cc.changeTooltip': { en: '{from} to {to}',
@@ -2382,6 +2395,11 @@
       es: '4 al azar' },
     'games.cc.randomNote': { en: 'Random 4 — a fresh set of four chords is drawn each round and revealed when you press Start.',
       es: '4 al azar — se elige un nuevo grupo de cuatro acordes en cada ronda, y se revela cuando presionas Empezar.' },
+    // Random 4 from a smaller set (CC_PROGRESSIONS `pool`), and the line under Random 4's own button.
+    'games.cc.randomFrom': { en: 'Random 4 — four chords from {chords}, in a new order each round. You see them when you press Start.',
+      es: '4 al azar — cuatro acordes de {chords}, en un orden nuevo cada ronda. Los ves cuando presionas Empezar.' },
+    'games.cc.randomAll': { en: 'all {n} chords',
+      es: 'los {n} acordes' },
     'games.cc.rate.bar': { en: 'Every bar',
       es: 'Cada compás' },
     'games.cc.rate.barSub': { en: '4 beats each',
@@ -3688,6 +3706,8 @@
     'fvd.startAt':           { en: 'Start at', es: 'Empezar a' },
     'fvd.bpm':               { en: '{bpm} BPM', es: '{bpm} BPM' },
     'fvd.directions':        { en: 'Press Start and play along. One bar counts in, then each chord gets one bar. Every {bars} bars the click gets {step} BPM faster, up to {top} BPM.', es: 'Presiona Empezar y toca. Un compás de cuenta, y luego cada acorde dura un compás. Cada {bars} compases el clic va {step} BPM más rápido, hasta {top} BPM.' },
+    'fvd.showNeck':          { en: 'Show the fretboard', es: 'Mostrar el diapasón' },
+    'fvd.check':             { en: 'Check it with the mic', es: 'Compruébalo con el micrófono' },   // opens Change Up on the same chords (fvDrillCheck)
     'fvd.start':             { en: 'Start', es: 'Empezar' },
     'fvd.countIn':           { en: 'Get ready...', es: 'Prepárate...' },
     'fvd.round':             { en: 'Round {n} of {of}: {bpm} BPM', es: 'Ronda {n} de {of}: {bpm} BPM' },

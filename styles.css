@@ -3432,6 +3432,22 @@ body.rail-collapsed .rail-tools .tool-popup{
    .cc-open-setup off, so the count-in, play and done screens keep their 560px. */
 #cc-body.cc-open-setup{max-width:none;--cc-chart-h:170px}
 #cc-body.cc-open-setup .cc-up-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--sp-24);align-items:start}
+/* The 2-chord list is the wide one: its ten loops take two rows, "Pick any two" (its two lists) the third. */
+#cc-body.cc-open-setup .cc-up-groups{grid-template-columns:minmax(0,1.24fr) minmax(0,.84fr) minmax(0,1.06fr)}
+.cc-own{display:inline-flex;align-items:center;gap:var(--sp-8);min-height:44px;font-size:var(--fs-13);color:var(--text2)}
+.cc-own-lab{font-weight:600}
+.cc-own-sel{font:inherit;min-height:44px;padding:0 var(--sp-10);border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg2);color:var(--text);cursor:pointer}
+.cc-own.active .cc-own-sel{background:var(--purple-bg);border-color:var(--purple-accent);color:var(--purple-text);font-weight:500}
+#cc-body.cc-open-setup .cc-startbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-8) var(--sp-18)}
+/* A switch: the chord charts (Change Up) or the fretboard (the animator's drill) on or off. The practice card's track and knob (.pc-loop-sw). */
+.cc-show-sw{display:inline-flex;align-items:center;gap:var(--sp-8);min-height:36px;padding:0;font:inherit;font-size:var(--fs-14);font-weight:600;text-align:left;color:var(--text);background:none;border:0;border-radius:18px;cursor:pointer}
+.cc-show-track{position:relative;flex:0 0 40px;width:40px;height:22px;border-radius:999px;background:var(--text3)}
+.cc-show-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,0.3);transition:left .15s}
+.cc-show-sw[aria-checked="true"] .cc-show-track{background:var(--green-text)}
+.cc-show-sw[aria-checked="true"] .cc-show-knob{left:21px}
+.cc-show-sw:focus-visible,.cc-own-sel:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}
+.coach-report .cc-show-sw{display:flex;margin-top:var(--sp-10)}
+.coach-report .cc-practice{flex:none;margin-top:var(--sp-8);padding:var(--sp-10) var(--sp-18)}
 #cc-body.cc-open-setup .cc-cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--sp-8) 32px;align-items:start;margin-top:var(--sp-6)}
 #cc-body.cc-open-setup .cc-col-set,#cc-body.cc-open-setup .cc-col-pic{min-width:0}
 #cc-body.cc-open-setup .cc-diagrams{flex-wrap:nowrap;justify-content:center;gap:var(--sp-14);margin:0}

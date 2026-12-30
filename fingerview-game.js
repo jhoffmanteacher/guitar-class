@@ -231,7 +231,13 @@ function fvGamePaint(){
    scheduled at most FV_DRILL.aheadSec ahead from the frame loop, so a stop leaves at most that much behind (and
    fvStop's killRingingPlucks() cuts the plucks). Hooks in fingerview-ui.js: fvOpen (fvDrillNew, fvDrillLoad),
    fvRender (fvDrillRender), fvPlay (fvDrillPlay), fvStop (fvDrillHalt), fvStartOver (fvDrillStartOver),
-   fvPaintControls (fvDrillPaint). */
+   fvPaintControls (fvDrillPaint), fvDraw (fvDrillDrawNames).
+
+   THE FRETBOARD SWITCH and THE BUTTON TO THE CHECK (Jonathan, 2026-12-30: "Link them, add a hide switch"). "Show the
+   fretboard" is on as the drill opens; off (d.hide), the stage shows the chord names only, sliding to the gold line,
+   so the student plays the shapes from memory. It can be turned while the drill plays. "Check it with the mic" closes
+   the view and opens Change Up on the same chords (coach-chords.js ccOpenAsked); Change Up's own button comes back
+   here (fvnPractice, coach-hub.js). */
 const FV_DRILL = Object.freeze({ chords: Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G', 'D', 'A', 'E']), first: Object.freeze(['Em', 'Am']),
   pools: Object.freeze([Object.freeze(['Em', 'Am', 'Dm', 'C']), Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G']), Object.freeze(['Em', 'Am', 'Dm', 'C', 'F', 'G', 'D', 'A', 'E'])]),
   startBpm: 50, stepBpm: 6, topBpm: 92, roundBars: 4, bpb: 4, aheadSec: 0.15, leadSec: 0.15 });
@@ -240,7 +246,11 @@ const FV_DRILL_STRINGS = ['e', 'B', 'G', 'D', 'A', 'E'];   // CHORD_DIAGRAMS str
 function fvDrillChords(){ return FV_DRILL.chords.filter(n => typeof CHORD_DIAGRAMS !== 'undefined' && CHORD_DIAGRAMS[n]); }
 function fvDrillSpeeds(){ const out = []; for(let b = FV_DRILL.startBpm; b <= FV_DRILL.topBpm; b += FV_DRILL.stepBpm) out.push(b); return out; }
 /* pool: -1 the two chords picked (a, b), else the index of the set in FV_DRILL.pools the drill picks from. */
-function fvDrillNew(){ return { pool: -1, a: FV_DRILL.first[0], b: FV_DRILL.first[1], seq: null, from: 0, t0: 0, sched: 0, clicks: [], round: -1, over: false }; }
+/* `pair` (optional): the two chords Change Up's button asks for (fvnPractice, coach-hub.js). hide: THE FRETBOARD SWITCH, off as the drill opens. */
+function fvDrillNew(pair){
+  const names = fvDrillChords(), two = Array.isArray(pair) && pair[0] !== pair[1] && names.includes(pair[0]) && names.includes(pair[1]) ? pair : FV_DRILL.first;
+  return { pool: -1, a: two[0], b: two[1], seq: null, from: 0, t0: 0, sched: 0, clicks: [], round: -1, over: false, hide: false };
+}
 function fvDrillPool(d){ return d.pool >= 0 ? FV_DRILL.pools[d.pool].filter(n => typeof CHORD_DIAGRAMS !== 'undefined' && CHORD_DIAGRAMS[n]) : null; }
 /* Every bar's chord, rounds x roundBars of them: A B A B..., or (RANDOM CHORDS) a random one from the set, never the
    one before it. */
@@ -393,7 +403,9 @@ function fvDrillRender(){
     +     `<p class="fv-dir">${fvEsc(t(d.pool < 0 ? 'fvd.directions' : 'fvd.directionsRandom', { bars: FV_DRILL.roundBars, step: FV_DRILL.stepBpm, top: FV_DRILL.topBpm }))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<p class="fvg-score fvd-round" role="status" aria-live="polite"></p>`
-    +     `<ul class="fv-legend"><li>${fvEsc(t('fv.legend.fingers'))}</li><li>${fvEsc(t('fv.legend.rings'))}</li></ul>`
+    +     `<div class="fvd-check"><button type="button" class="fv-btn fvd-tocheck">${fvEsc(t('fvd.check'))}</button><p class="fvd-need">${fvEsc(t('games.hub.needsQuiet'))}</p></div>`
+    +     `<button type="button" class="cc-show-sw fvd-neck" role="switch" aria-checked="${!d.hide}"><span class="cc-show-track" aria-hidden="true"><span class="cc-show-knob"></span></span>${fvEsc(t('fvd.showNeck'))}</button>`
+    +     `<ul class="fv-legend"${d.hide ? ' hidden' : ''}><li>${fvEsc(t('fv.legend.fingers'))}</li><li>${fvEsc(t('fv.legend.rings'))}</li></ul>`
     +   `</div>`
     + `</div></div>`;
   s.canvas = s.root.querySelector('.fv-stage');
@@ -401,6 +413,8 @@ function fvDrillRender(){
   s.paint = null;
   fvWire();
   s.root.querySelectorAll('[data-drill]').forEach(sel => sel.addEventListener('change', e => fvDrillPick(e.currentTarget.dataset.drill, e.currentTarget.value)));
+  s.root.querySelector('.fvd-neck').addEventListener('click', fvDrillShowNeck);
+  s.root.querySelector('.fvd-tocheck').addEventListener('click', fvDrillCheck);
   fvBuildNeck(() => { if(fvS === s) fvDraw(s.pos); });
   fvDraw(s.pos);
   fvPaintControls();
@@ -426,6 +440,60 @@ function fvDrillPick(which, v){
   const again = s.root.querySelector(`[data-drill="${which}"]`);
   if(again) again.focus();
 }
+/* The switch: the picture changes at once, playing or not; the drill keeps its place. */
+function fvDrillShowNeck(){
+  const s = fvS, d = s && s.drill;
+  if(!d) return;
+  d.hide = !d.hide;
+  s.root.querySelector('.fvd-neck').setAttribute('aria-checked', String(!d.hide));
+  s.root.querySelector('.fv-legend').hidden = d.hide;
+  fvDraw(s.pos);
+}
+/* Close the view and open Change Up on these chords, its charts hidden if the fretboard is. */
+function fvDrillCheck(){
+  const d = fvS && fvS.drill;
+  if(!d || typeof ccOpenAsked !== 'function') return;
+  const pair = [d.a, d.b], pool = d.pool >= 0 ? FV_DRILL.pools[d.pool].slice() : null, hide = d.hide;
+  fvClose();
+  ccOpenAsked(pair, pool, hide);
+}
+/* The stage with the fretboard hidden: the chord names slide right to left to the gold line as they do over the TAB; the
+   chord to play now is large in the middle, the next one under it (in the count-in, only the first chord to come). */
+const FV_NAMES = Object.freeze({ laneY: 110, lineTop: 62, lineBot: 158, nowY: 420, nextY: 560 });
+function fvDrillDrawNames(bars){
+  const s = fvS, g = s.g, T = s.ok.T, N = FV_NAMES;
+  const laneAhead = FV_LANE_BEATS / T.bpb, headX = FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt;
+  const pxPerBar = (FV_LANE.right - headX) / laneAhead;
+  const st = FV_CORE.fvStateAt(T, bars, { travel: false, travelBars: 0, trailBars: 0, laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: fvSecPerBarAt(bars) / T.bpb });
+  const cur = st.cur >= 0 && T.events[st.cur].kind === 'chord' ? T.events[st.cur] : null;
+  const to = T.events.find(e => e.kind === 'chord' && e.at > bars + 1e-9 && e !== cur);
+  s.last = st;
+  const drawn = { bars, headX, hidden: true, lane: [], rings: [], frets: [], names: [], chord: null, label: null };
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.drawImage(fvPaint().ground, 0, 0);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = fvFont(44, 800);
+  st.lane.filter(n => n.kind === 'chord').forEach(n => {
+    const x = headX + n.dx * pxPerBar, on = n.i === st.cur;
+    g.globalAlpha = Math.max(0, Math.min(1, (x - FV_LANE.left + 10) / 90, (FV_LANE.right + 10 - x) / 90)) * (n.passed && !on ? 0.35 : 1);
+    g.fillStyle = on ? FV_STAGE.dot : FV_STAGE.text;
+    g.fillText(n.name, x, N.laneY);
+    drawn.names.push({ i: n.i, x, name: n.name, on });
+  });
+  g.globalAlpha = 1;
+  g.strokeStyle = FV_STAGE.dot; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(headX, N.lineTop); g.lineTo(headX, N.lineBot); g.stroke();
+  const next = to ? t('fv.next', { chord: to.name }) : '';
+  if(cur){ g.font = fvFont(230, 800); g.fillStyle = FV_STAGE.dot; g.fillText(cur.name, FV_STAGE.W / 2, N.nowY); }
+  if(next){ g.font = fvFont(cur ? 52 : 84, 700); g.fillStyle = cur ? FV_STAGE.text2 : FV_STAGE.text; g.fillText(next, FV_STAGE.W / 2, cur ? N.nextY : N.nowY); }
+  g.restore();
+  drawn.label = { name: cur ? cur.name : '', next };
+  s.drawn = drawn;
+  const now = s.root.querySelector('.fv-now');
+  if(now){ const txt = fvNowText(st); if(now.textContent !== txt) now.textContent = txt; now.classList.add('fv-now-sr'); }
+}
 function fvDrillPaint(){
   const s = fvS, d = s && s.drill;
   if(!d || !s.root.isConnected) return;
@@ -434,6 +502,7 @@ function fvDrillPaint(){
     play.innerHTML = (s.playing ? '' : '&#x25B6; ') + fvEsc(t(s.playing ? 'qs.pause' : 'fvd.start'));
     play.classList.toggle('playing', s.playing);
   }
+  s.root.querySelector('.fv-ctrls').classList.toggle('fvd-over', d.over && !s.playing);   // every round played: the check is the next step, so its button takes Start's colour
   const line = s.root.querySelector('.fvd-round');
   if(!line) return;
   const n = d.speeds ? d.speeds.length : 0;

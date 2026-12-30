@@ -107,6 +107,12 @@ export function checkFingerView() {
   const gameLines = new Set();
   if (gameFn) { const from = hub.slice(0, gameFn.index + 1).split('\n').length + 1, n = gameFn[1].split('\n').length; for (let k = 0; k < n; k++) gameLines.add(from + k); }
   let gameDoors = 0;
+  /* THE SECOND GAME DOOR (Jonathan, 2026-12-30, "a button each way"): Change Up's done screen opens the drill on the switch that went wrong most,
+     through fvnPractice(from, to) in the same file: one call, fvLaunchGame('drill', [from, to]). */
+  const practiceFn = /\nfunction fvnPractice\(from, to\)\{\n([\s\S]*?)\n\}\n/.exec(hub);
+  const practiceLines = new Set();
+  if (practiceFn) { const from = hub.slice(0, practiceFn.index + 1).split('\n').length + 1, n = practiceFn[1].split('\n').length; for (let k = 0; k < n; k++) practiceLines.add(from + k); }
+  let practiceDoors = 0;
   const studentFiles = ['class-activities.js', ...readdirSync(ROOT).filter(f => /^module-\d+\.js$/.test(f)),
     ...(existsSync(join(ROOT, 'tabs')) ? readdirSync(join(ROOT, 'tabs')).filter(f => /\.(js|html|css)$/.test(f)).map(f => 'tabs/' + f) : []),
     ...siteParts('app.js', ROOT), ...siteParts('coach.js', ROOT), ...siteParts('teacher.js', ROOT)];
@@ -120,10 +126,12 @@ export function checkFingerView() {
       if (f === 'app/audio-ui.js' && line.trim().startsWith(FV_SILENCER_LINE)) { silencer++; return; }
       if (f === FV_BUTTON_FILE && btnLines.has(i + 1)) { if (/fvLaunchFromCard\(/.test(line)) doors++; return; }
       if (f === FV_GAME_DOOR_FILE && gameLines.has(i + 1)) { if (/fvLaunchGame\(/.test(line) && !/fvLaunchFromCard|fvOpen|[?&]fv=|fingerview/i.test(line)) { gameDoors++; return; } }
+      if (f === FV_GAME_DOOR_FILE && practiceLines.has(i + 1) && line.trim() === "if (typeof fvLaunchGame === 'function') fvLaunchGame('drill', [from, to]);") { practiceDoors++; return; }
       fail(`${f}:${i + 1} names Finger View (a second door into the view): ${line.trim().slice(0, 120)}`);
     });
   }
   if (!gameFn || gameDoors !== 1) fail(`fvnSetup() (${FV_GAME_DOOR_FILE}) must hold exactly one call fvLaunchGame(), the What's Next? game's Start button (found ${gameFn ? gameDoors : 'no such function'})`);
+  if (!practiceFn || practiceDoors !== 1) fail(`fvnPractice(from, to) (${FV_GAME_DOOR_FILE}) must hold exactly one call fvLaunchGame('drill', [from, to]), the button from Change Up's done screen (found ${practiceFn ? practiceDoors : 'no such function'})`);
   if (!btnFn || doors !== 1) fail(`fvCardButtonHtml() (${FV_BUTTON_FILE}) must hold exactly one call fvLaunchFromCard(…), the song's button (found ${btnFn ? doors : 'no such function'})`);
   /* stopCardAudio() holds the one line, inside that function. */
   const au = read('app/audio-ui.js') || '';

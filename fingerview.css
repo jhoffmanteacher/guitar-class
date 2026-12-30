@@ -66,4 +66,15 @@ a.fv-btn{display:flex;align-items:center;justify-content:center;text-decoration:
 .fvg-opt.fvg-is-right{background:#1f5b40;border-color:#4cc38a}
 .fvg-opt.fvg-is-wrong{opacity:.6;text-decoration:line-through}
 .fvg-key{font-size:var(--fs-14);font-weight:600;opacity:.7}
+/* The two-chord drill's button to Change Up and its fretboard switch (fingerview-game.js). Once every round is played the check is the next
+   step: its button takes Start's colour and Start goes quiet. */
+.fvd-check{display:flex;flex-direction:column;gap:4px}
+.fvd-tocheck{width:100%}
+.fvd-need{margin:0;font-size:var(--fs-14);color:var(--text2);text-align:center}
+.fvd-neck{align-self:flex-start}
+.fvd-over .fvd-tocheck{font-size:var(--fs-17);font-weight:700;background:var(--brand);color:var(--brand-text);border-color:var(--brand)}
+.fvd-over .fvd-tocheck:hover{background:var(--brand-hover)}
+.fvd-over .fv-play{background:var(--bg);color:var(--text);border-color:var(--border2)}
+.fvd-over .fv-play:hover{background:var(--bg3)}
+.fv-legend[hidden]{display:none}
 .fvg-score{margin:0;min-height:26px;font-size:var(--fs-18);font-weight:700;color:var(--text)}

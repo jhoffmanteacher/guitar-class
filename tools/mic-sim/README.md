@@ -115,9 +115,9 @@ script.
     playing C, Am>F playing A, Em>C playing G); "passes both" = the rules let it through by design (Em>Am playing Dm, G>C
     playing Em; the old chord matters: F>Am playing Dm is a rule-2 one).
     The first two columns measure a miss; only "passes both" is `byDesign` (`wrongClass` in `--json` says which).
-    `node tools/mic-sim/closed-loop.mjs list --game=changeup` counts every wrong chord a student can be given: 181
-    (loop, old, new, other), 129 different; 61 with no shared note, 120 sharing one, of which rule 2 should catch 31 and
-    89 pass both. The ideal readings are what the rules intend: real readings are fewer and lean on the bass string.
+    `node tools/mic-sim/closed-loop.mjs list --game=changeup` counts every wrong chord a student can be given: 573
+    (loop, old, new, other), all 504 different ones of the nine chords, since any two can be picked (2026-12-30; 181 and
+    129 before); 178 with no shared note, 395 sharing one, of which rule 2 should catch 91 and 304 pass both. The ideal readings are what the rules intend: real readings are fewer and lean on the bass string.
   - **old chord again caught: rest / lenient pair.** The held chord (the chord the change leaves, strummed on the change;
     `neverMoves` does this on every change, one chord behind). A "lenient pair" is old and new being one of the pairs the
     same comment says it cannot tell apart ON PURPOSE (E/Em, A/Am, C/Am, G/Em).

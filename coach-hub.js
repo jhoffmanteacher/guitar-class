@@ -464,6 +464,14 @@ function fvnSetup(){
   body.innerHTML = mode('drill', 'games.fvn.drillHead', 'games.fvn.drillTip') + mode('next', 'games.fvn.songsHead', 'games.fvn.tip');   // chord switching first (Jonathan, 2026-12-18)
   body.querySelectorAll('[data-fvn]').forEach(b => b.addEventListener('click', () => { if (typeof fvLaunchGame === 'function') fvLaunchGame(b.dataset.fvn); }));
 }
+/* THE BUTTON FROM CHANGE UP (Jonathan, 2026-12-30: "a button each way"): its done screen's "Practice Am → Em with the fretboard" (coach-chords.js
+   ccRenderDone) opens the drill on that switch, over the done screen, so Close comes back to it. Counted as an open of the practice game, as its
+   card is. checks.mjs 1ge holds the view's doors to fvnSetup() and this one. */
+const FVN_KEY = 'fvnext';
+function fvnPractice(from, to){
+  if (typeof countToolOpen === 'function') countToolOpen('game-' + FVN_KEY);
+  if (typeof fvLaunchGame === 'function') fvLaunchGame('drill', [from, to]);
+}
 function gamesHeadHtml(title){
   return `<div class="games-game-head"><span class="games-game-title" role="heading" aria-level="3">${title}</span></div>`;
 }

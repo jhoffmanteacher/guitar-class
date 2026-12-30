@@ -8,6 +8,18 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — Open Chord Practice and Open Chord Check work together
+
+- **From practice to the check:** Open Chord Practice has a "Check it with the mic" button. It opens Open Chord Check on the
+  same chords.
+- **From the check to practice:** when a round has changes to work on, Open Chord Check has a button like "Practice Am → C
+  with the fretboard". It opens the practice on the change you missed most. Close takes you back.
+- **Any two chords:** Open Chord Check now has "Pick any two", with all nine open chords. Random 4 can also use only Em Am Dm
+  C, or Em Am Dm C F G.
+- **Play from memory:** turn off "Show the fretboard" in the practice, or "Show chord charts while you play" in the check,
+  and you see only the chord names.
+
+
 ## 2026-12-30 — Loop this part, strum letters and Find
 
 - **"Loop this part" now loops the part you stopped on.** On a song, if you played Verse 2, pressed Stop, turned on Loop this
