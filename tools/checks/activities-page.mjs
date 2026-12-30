@@ -308,6 +308,7 @@ function checkTodayByDate(ctx) {
          the hero is there, so the strip has no activity cell and no button to it. */
       want(!r.resumeHtml.includes('caFocusActivity(') && !r.resumeHtml.includes(T('resume.kindActivity')) && (r.resumeHtml.match(/class="resume-row"/g) || []).length <= 3,
         `${lang} Monday: the "Next up" strip is ${J(r.resumeHtml.slice(0, 300))}; expected no activity cell (the hero ${C} is in Today, right below it) and at most three cells`);
+      want(r.resumeShown === false && !r.resumeHtml, `${lang} Monday: with work left and no other cell the "Next up" strip must stay hidden, got ${J(r.resumeHtml.slice(0, 300))}`);
       /* 2. No cap: five pending cards today all show, lowest number first; an older card goes to the fold. */
       r = render([[A, MA, D.d9], [B, MA, D.d9], [C, MA, D.d9], [Dd, MA, D.d9], [E, MA, D.d9], [F, MA, D.d5]], lang);
       want(J(r.today) === J([A, B, C, Dd, E]) && r.hero === A, `${lang} no cap: Today ${J(r.today)}, hero ${r.hero}; expected ${J([A, B, C, Dd, E])}, hero ${A}`);
@@ -324,6 +325,7 @@ function checkTodayByDate(ctx) {
       want(r.headCount === 0 && r.today.length === 0 && r.todayIds.length === 0, `${lang} nothing today: heading ${r.headCount}, Today ${J(r.todayIds)}; expected no heading and no Today cards`);
       want(J(r.todo) === J([B, A]) && r.todoN === 2 && /<details class="ca-todo-group" open/.test(r.html), `${lang} nothing today: the Unfinished fold holds ${J(r.todo)} (${r.todoN}); expected ${J([B, A])} (2), open`);
       want(r.hero === B && r.resumeShown === true && r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`) && !r.freePlay, `${lang} nothing today: hero ${r.hero}, "Next up" strip ${r.resumeShown} (${r.resumeHtml.includes(`caFocusActivity(&quot;${B}&quot;)`)}), caught-up box ${r.freePlay}; expected ${B}, shown with the hero's Open button, no caught-up box`);
+      want(!r.resumeHtml.includes("goExploreHash('songs')"), `${lang} nothing today: "Pick a song" is in "Next up" beside unfinished work; expected it only when caught up`);
       /* …and that cell says it is unfinished work, never "Today's activity" (Jonathan, 2026-12-30). */
       want(r.resumeHtml.split(`caFocusActivity(&quot;${B}&quot;)`).length === 2 && r.resumeHtml.includes(`<span class="resume-kind">${T('resume.kindActivity')}</span>`) && !r.resumeHtml.includes(T('ca.startHere')),
         `${lang} nothing today: the "Next up" cell for ${B} reads ${J(r.resumeHtml.slice(0, 500))}; expected it once, labeled ${J(T('resume.kindActivity'))}`);

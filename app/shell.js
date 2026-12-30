@@ -515,11 +515,12 @@ function setCompletion(w){
        Today's group: that group is right below, with its own button,
      · the lesson ladder or the checklist in the student's current set,
      · one Daily Review skill (My progress) not yet reviewed today.
-   With room left, the last cell is "Pick a song", which opens the Songs page.
-   It names no song (Jonathan, 2026-12-30; it was the last unfinished Song
-   Journey). When the student is caught up there is always room for it. A piece
-   with nothing to show drops out. Hidden while the activity gate is on (the
-   hero is then the only thing to do).
+   When the student is caught up (caCaughtUp: the page shows "You are caught
+   up"), the last cell is "Pick a song", which opens the Songs page. It names
+   no song and never shows beside unfinished work (Jonathan, 2026-12-30). A
+   piece with nothing to show drops out; with nothing to show at all there is
+   no strip. Hidden while the activity gate is on (the hero is then the only
+   thing to do).
    Session-only: dismissing it removes it until the next page load, which on a
    class Chromebook means the next class period. Read-only over `completed` /
    `practiceLog` — it never writes progress. */
@@ -645,10 +646,11 @@ function renderResumeCard(){
     cells.push(resumeCellHtml(t('resume.kindReview'), tf(rev.s,'text'), resumeSetName(rev.w),
       `<button type="button" class="resume-go" onclick="resumeGoReview(${jsonAttrArg(rev.sid)},${jsonAttrArg(rev.w.id)})">${t('sr.go')}</button>`));
   }
-  if(cells.length < 3){
+  if(caCaughtUp){
     cells.push(resumeCellHtml(t('resume.kindSong'), t('resume.pickSong'), '',
       `<button type="button" class="resume-go" onclick="goExploreHash('songs')">${t('resume.open')}</button>`));
   }
+  if(!cells.length){ host.hidden = true; host.innerHTML=''; return; }
   host.innerHTML = `<div class="resume-head">
       <span class="resume-title" role="heading" aria-level="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg> ${t('resume.title')}</span>
       <button type="button" class="resume-close" onclick="dismissResumeCard()" aria-label="${escAttr(t('resume.dismiss'))}" title="${escAttr(t('resume.dismiss'))}">&times;</button>

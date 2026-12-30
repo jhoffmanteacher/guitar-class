@@ -95,6 +95,9 @@ let caStartHereId = null;
    before its optional ones, and an older required hero that something would sit above is drawn first in Today
    with its date chip (renderClassActivities, "THE TOP CARD IS THE HERO"). */
 let caTodayIds = [];
+/* True while the page shows the "You are caught up" card (set by renderClassActivities()): the Next up strip offers
+   "Pick a song" only then (Jonathan, 2026-12-30). */
+let caCaughtUp = false;
 // Non-interactive whole-activity progress dots, drawn only for the Today
 // cards — distinct from repDotsHtml (a TAPPABLE rep counter under one
 // got-it-when line): this is a summary of every step in caStepDone, drawn

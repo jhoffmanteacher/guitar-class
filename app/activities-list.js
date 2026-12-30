@@ -271,6 +271,7 @@ function renderClassActivities(){
   // keep the last pass's hero, or renderResumeCard stays hidden for good.
   caStartHereId = null;
   caTodayIds = [];
+  caCaughtUp = false;
   caSinceRepaint = false;   // this render reads the "Since your last visit" answer, whatever it is
   caResetRevealsIfNewDay();
   // This rebuilds every card, so a snippet playing in one of them is about to
@@ -509,7 +510,8 @@ function renderClassActivities(){
       s1Todo = restGroups.filter(g => caIsSemester1(g.sec));
       // The Today hero's caught-up state: the free-play actions.
       // Any finished card dated today still shows under it, done.
-      pendingHtml = (finished.length || todayCards.length) ? caFreePlayHeroHtml() + todayHtml : '';
+      caCaughtUp = !!(finished.length || todayCards.length);
+      pendingHtml = caCaughtUp ? caFreePlayHeroHtml() + todayHtml : '';
     } else {
       // Everything else pending, minus the Today and Since cards (restGroups,
       // above), wrapped in ONE Unfinished fold — module headings
