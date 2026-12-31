@@ -8,6 +8,16 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-31 — Fretboard Animator: loop a part, see the next chord sooner
+
+- **Loop this part** and **Build up speed** are in the **Fretboard Animator** now, the same two switches as on the song.
+  A loop comes round with no gap, and Build up speed goes one speed faster every two rounds.
+- The Fretboard Animator opens where the song is: the same speed, the same section, and the same switches.
+- **The next chord is on screen the whole time**, as a small chord chart on the right ("Next: G"). Before, you saw it only
+  in the last beat. When you loop a part, the last chord shows the chord the part starts with.
+- **Bar lines and beat numbers** (1 2 3 4) are in the TAB at the top. The beat you are on is gold.
+- **Open strings are easier to see**: the gold rings and the X's at the nut have a dark circle behind them.
+
 ## 2026-12-30 — Fretboard Animator: "Open" at the nut
 
 - In the **Fretboard Animator**, the row of fret numbers now starts with the word **Open** (**Al aire**) at the nut. It

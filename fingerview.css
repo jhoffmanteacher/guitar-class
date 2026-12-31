@@ -41,6 +41,11 @@
 .fv-btn:disabled{opacity:.45;cursor:default}
 .fv-speed{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
 .fv-speed .pc-speed4{margin-bottom:0}   /* the play-along card's own speed and Guitar controls (styles.css); only the spacing is the column's */
+/* LOOP AND BUILD (fingerview-ui.js): the card's own two switches, side by side where they fit, and the round under them. */
+.fv-loop{display:flex;flex-direction:column;gap:6px}
+.fv-loop .pc-loop{margin-left:0;gap:6px}
+.fv-round{margin:0;font-size:var(--fs-14);color:var(--text2)}
+.fv-round:empty{display:none}
 .fv-lab{font-size:var(--fs-14);font-weight:600;color:var(--text2)}
 .fv-legend{margin:0;padding:0 0 0 18px;font-size:var(--fs-15);color:var(--text2);display:flex;flex-direction:column;gap:4px}
 .fv-cant{align-items:stretch}
@@ -51,6 +56,12 @@
 .fv-vline,.fv-vnote{margin:0;font-size:var(--fs-14);color:var(--text2)}
 a.fv-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 .fv-video [hidden]{display:none}
+/* The teacher's column holds one block more than a student's: closer together, and in the tallest songs (Spanish, both
+   switches on) it scrolls rather than hide its last line. */
+.fv-ctrls:has(.fv-video){gap:8px;overflow-y:auto}
+.fv-ctrls:has(.fv-video) .fv-speed{gap:8px}
+.fv-ctrls:has(.fv-video) .fv-legend{gap:2px}
+.fv-ctrls:has(.fv-video) .fv-video{gap:4px;padding-top:8px}
 .fv a:focus-visible{outline:3px solid var(--purple-accent);outline-offset:2px}
 .fv-seg:disabled,.fv-play:disabled,.fv-close:disabled,.fv-select:disabled{opacity:.45;cursor:default}
 /* What's Next?, the animator's game (fingerview-game.js): the question on the stage's right, under the TAB lane and

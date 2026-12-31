@@ -148,8 +148,9 @@ adapter):
 - `fingerview-ui.js` the overlay: one 1280x720 canvas, a TAB lane and the neck (`trainerFretboardSvg`); its own transport
   over the site's `snippetSrc`, `pcStopAttrs`, `pcWindow` and `pcLeadShift`; a private song through
   `songFileNeedsLoad` / `songFileWaitThen`; `playNote()` for steps (a chord strummed from the card's own midi); the Song
-  and Part pickers; `FV_DEFAULTS`
+  and Part pickers; Loop this part and Build up speed (LOOP AND BUILD: `pcLoopHtml()`'s switches, a timeline with the part
+  repeated, a second `<audio>` for each lap); the Next chart, bar lines and beats; `FV_DEFAULTS`
 - `fingerview.css` its layout, measured at 1366x657
 - Tools: `tools/fingerview-proof.mjs` (Node only, about half a second; `checks.mjs` 1ge runs it) and
-  `tools/fingerview-e2e.mjs` (headless Chrome through `tools/chrome-wall.mjs`, about a minute, `--shots <dir>`; not in
+  `tools/fingerview-e2e.mjs` (headless Chrome through `tools/chrome-wall.mjs`, about two minutes, `--shots <dir>`; not in
   `checks.mjs`, not on GitHub yet)

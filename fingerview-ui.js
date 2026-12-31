@@ -30,9 +30,10 @@
    strings a gold ring and its unplayed strings a small X at the nut, with
    the finger number in a disc only when the card's shape is exactly
    CHORD_DIAGRAMS' (the engine reads both, the view types none). The chord's
-   name, "Next: G" and what the fingers do at the change ("Finger 1 stays
-   down.", a green ring on it) at the stage's foot; the next shape's places
-   as dark discs in the last counted beat. A Part picker and a Song picker; a
+   name and what the fingers do at the change ("Finger 1 stays down.", a
+   green ring on it) at the stage's foot; the next chord as a small chord
+   chart, "Next: G", at the right the whole time (THE NEXT CHART), and its
+   places as dark discs in the last counted beat. A Part picker and a Song picker; a
    song behind the sign-in loads through songFileWaitThen().
 
    Save video (Part 3): for the teacher's account only (isGatePreviewer()), a
@@ -51,6 +52,10 @@
    speed. A part of single notes only, followed, gets THE CLOSE CAMERA
    (FV_CLOSE, fvCloseCamAt()); chord songs and held shapes keep fvCamAt().
 
+   Loop this part and Build up speed (LOOP AND BUILD, below) are the card's
+   own switches and rules, and the view opened from a song starts at the speed
+   and section its card is on (fvCardState()).
+
    Every way out stops the sound and the frame loop (code-hygiene rule 4):
    Pause, the end of the part, Close, Esc, a hidden tab, pagehide, a language
    change (redrawn, place kept), a sign-out, a step, a new part or song, and
@@ -62,8 +67,10 @@
    opens on (3 = Normal, as every play-along card opens: PC_START_NORMAL);
    guitar: the Guitar switch on "Record plays it", as the card opens; part:
    the Part picker on Whole song; nextBeats: the next chord's rings show in
-   the last counted beat before the change. */
-const FV_DEFAULTS = Object.freeze({ stop: 3, guitar: true, travel: true, leadInBars: 1, laneBeats: 8, part: 'whole', nextBeats: 1 });
+   the last counted beat before the change; loop, build: LOOP AND BUILD's two
+   switches, off. Opened from a song's own button, the speed, the section and
+   the two switches are the card's instead (fvCardState). */
+const FV_DEFAULTS = Object.freeze({ stop: 3, guitar: true, travel: true, leadInBars: 1, laneBeats: 8, part: 'whole', nextBeats: 1, loop: false, build: false });
 /* Counted beats before a chord change in which the next chord's rings show. */
 const FV_NEXT_BEATS = FV_DEFAULTS.nextBeats;
 /* A step strums the card's chord from the lowest string up, as strumChord() does. */
@@ -229,7 +236,8 @@ function fvOpen(id, opts){
   const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   fvS = { root, id, debug: !!opts.debug, reduce, playing: false, audio: null, raf: 0, pos: 0, ended: false,
           stop: FV_DEFAULTS.stop, guitar: FV_DEFAULTS.guitar, part: null, neck: null, ok: null, drawn: null, last: null, listeners: [],
-          fromCard: opts.fromCard ? id : null, game: null, inSite };
+          fromCard: opts.fromCard ? id : null, game: null, inSite,
+          loop: FV_DEFAULTS.loop, build: FV_DEFAULTS.build, loopWhole: false, climb: 0, laps: 0, loopT: null, spare: null, leaving: null, hand: [] };
   /* WHAT'S NEXT? (fingerview-game.js): the game's state, and a song it can ask about (the Games card opens on the
      first one in its list). */
   if(opts.game === 'next' && typeof fvGameNew === 'function'){
@@ -252,14 +260,16 @@ function fvOpen(id, opts){
   fvWatchSignOut();
   /* THE TWO-CHORD DRILL (fingerview-game.js): no song; the drill's own layout and clock. */
   if(opts.game === 'drill' && typeof fvDrillNew === 'function'){ fvS.drill = fvDrillNew(opts.pair); fvDrillLoad(); fvRender(); }
-  else fvLoadSong(id, opts.part, opts.gpart, false, opts.chords);
+  else fvLoadSong(id, opts.part, opts.gpart, false, opts.chords, opts.card);
   if(fvS.debug) fvDebugHook();
 }
 /* Show song `id` at its start, on Normal, the Guitar switch as the card opens and the part `part` (a section
    number from 1, as &part= gives it; anything else is Whole song); guitar part `gpart` (GUITAR PARTS; &gpart=), else
    the one the card shows; chord version `chords` ('full' / 'power'; THE CHORDS ROW; &chords=), else the one the card
-   shows. `keep` (a Part or Chords switch press): the speed, the Guitar switch and the section stay. */
-function fvLoadSong(id, part, gpart, keep, chords){
+   shows. `keep` (a Part or Chords switch press): the speed, the Guitar switch, the section and LOOP AND BUILD stay.
+   `card` (the song's button): the speed, section, Loop and Build its card is on (fvCardState), in place of the
+   defaults. */
+function fvLoadSong(id, part, gpart, keep, chords, card){
   const s = fvS;
   fvStop();
   s.id = id;
@@ -272,16 +282,22 @@ function fvLoadSong(id, part, gpart, keep, chords){
   if(!keep){
     s.stop = s.ok && s.game && typeof fvGameFirstStop === 'function' ? fvGameFirstStop() : FV_DEFAULTS.stop;   // WHAT'S NEXT?: the slowest stop
     s.guitar = FV_DEFAULTS.guitar;
+    s.loop = FV_DEFAULTS.loop;
+    s.build = FV_DEFAULTS.build;
+    s.loopWhole = false;
+    if(s.ok && card && !s.game){ s.stop = card.stop; s.loop = card.loop; s.build = card.build; }
   }
-  const sec = keep ? s.part : null;
+  const sec = keep ? s.part : card ? card.part : null;
   s.part = null;
   if(s.game && typeof fvGameReset === 'function') fvGameReset();
   s.ended = false;
   s.src = null;
+  s.loopT = null;
   if(s.ok){
     const n = parseInt(part, 10), secs = s.ok.L.sections;
     if(secs.length > 1 && n >= 1 && n <= secs.length && String(n) === String(part).trim()) s.part = n - 1;
-    if(keep && sec != null && sec < secs.length) s.part = sec;
+    if(sec != null && secs.length > 1 && sec < secs.length) s.part = sec;
+    fvLoopReset();
     s.pos = fvPartFrom() - fvLeadInBars();
     s.hasFull = snippetHasFull(s.ok.L.tr);
     fvSetRootClock();
@@ -315,9 +331,12 @@ function fvPickPart(v){
   fvStop();
   const n = parseInt(v, 10);
   s.part = n >= 0 && n < s.ok.L.sections.length ? n : null;
+  s.loopWhole = false;
+  fvLoopReset();                           // LOOP AND BUILD: the new part is the one that repeats; Whole song plays through
   if(s.game && typeof fvGameReset === 'function') fvGameReset();
   s.pos = fvPartFrom() - fvLeadInBars();
   s.ended = false;
+  fvSetRootClock();
   fvDraw(s.pos);
   fvPaintControls(true);
   fvSetAddress();
@@ -424,8 +443,9 @@ function fvPlay(){
   if(window.coachMicLive) return;          // never play into a live mic (pcStart's guard)
   if(typeof stopAllDemoAudio === 'function') stopAllDemoAudio();   // the site's one-sound rule; calls fvStop() too
   if(!fvS || (fvS.game && fvS.game.q)) return;   // WHAT'S NEXT?: a question is up
+  if(fvS.loopT && fvS.pos >= fvPartTo() - 1e-6 && fvS.pos < fvPartTo() + 0.5){ fvS.pos = Math.max(fvPartFrom(), fvS.pos - fvS.loopT.len); fvS.laps++; }   // LOOP AND BUILD: paused as the lap came round
   if(fvS.ended || (fvS.game && fvS.game.over) || fvS.pos >= fvPartTo() - 1e-6 || fvS.pos < fvPartFrom() - fvLeadInBars() - 1e-6){
-    fvS.pos = fvPartFrom() - fvLeadInBars(); fvS.ended = false;
+    fvS.pos = fvPartFrom() - fvLeadInBars(); fvS.ended = false; fvS.laps = 0;
     if(fvS.game && typeof fvGameReset === 'function') fvGameReset();
   }
   fvSetRootClock();
@@ -434,33 +454,46 @@ function fvPlay(){
   /* A song that needs sign-in (SONG FILES): load it first, then the same press again (pcStart's gate). */
   if(songFileNeedsLoad(src)){ s.src = src; songFileWaitThen(s.root, src, () => fvPlay(), fvWaitUi()); return; }
   s.src = src;
-  const audio = new Audio();
-  audio.preload = 'auto';
-  audio.loop = false;
+  const audio = fvNewAudio();
   audio.src = s.src;
   slowestApplyRate(audio, pcRate(s.root));
   s.audio = audio;
   s.playing = true;
-  audio.addEventListener('error', () => { if(fvS === s && s.audio === audio){ fvStop(); if(typeof songLoadFailed === 'function') songLoadFailed(); } }, { once: true });
   const begin = () => {
     if(fvS !== s || s.audio !== audio) return;
     /* Heard bars `from` = the file at fvTimeAt(from) less the lead shift (THE LEAD). */
     try { audio.currentTime = Math.max(0, fvTimeAt(from) - pcLeadShift(s.root)); } catch(e){ /* not seekable yet */ }
     audio.play().catch(() => {});
+    fvSparePark();                         // LOOP AND BUILD: the lap's own element, loading while this one plays
     if(!s.raf) s.raf = requestAnimationFrame(fvFrame);
   };
   if(audio.readyState >= 1) begin();
   else audio.addEventListener('loadedmetadata', begin, { once: true });
   fvPaintControls();
 }
+/* One <audio> element of the view's. The one playing that fails stops the song and says so; a lap's spare that fails is
+   only dropped (the lap seeks instead). */
+function fvNewAudio(){
+  const s = fvS, el = new Audio();
+  el.preload = 'auto';
+  el.loop = false;
+  el.addEventListener('error', () => {
+    if(fvS !== s) return;
+    if(s.spare === el) s.spare = null;
+    else if(s.leaving === el) s.leaving = null;
+    else if(s.audio === el){ fvStop(); if(typeof songLoadFailed === 'function') songLoadFailed(); }
+  }, { once: true });
+  return el;
+}
 function fvFrame(){
   const s = fvS;
   if(!s) return;
   s.raf = 0;
   if(!s.playing || !s.audio) return;
+  if(s.loopT && !fvLapTick()) return;      // LOOP AND BUILD: the part comes round again
   const a = s.audio;
   const bars = snipBarsAt(s.win, a.currentTime + pcLeadShift(s.root));
-  if(bars >= fvPartTo() || a.ended){
+  if(!s.loopT && (bars >= fvPartTo() || a.ended)){
     fvStop();
     s.pos = fvPartTo();
     s.ended = true;
@@ -484,12 +517,14 @@ function fvStop(){
   if(typeof fvVideoHook === 'function') fvVideoHook('stop');   // a video being saved is thrown away (fingerview-video.js, teacher only)
   const was = s.playing;
   s.playing = false;
+  fvLapCancel();
   if(s.raf){ cancelAnimationFrame(s.raf); s.raf = 0; }
   if(s.drill && typeof fvDrillHalt === 'function') fvDrillHalt();   // THE TWO-CHORD DRILL: its scheduled clicks
-  if(s.audio){ try { s.audio.pause(); s.audio.removeAttribute('src'); s.audio.load(); } catch(e){ /* gone */ } s.audio = null; }
+  if(s.audio){ fvDropAudio(s.audio); s.audio = null; }
   if(typeof killRingingPlucks === 'function') { try { killRingingPlucks(); } catch(e){ /* not loaded */ } }
   if(was && s.root && s.root.isConnected){ fvDraw(s.pos); fvPaintControls(); }
 }
+function fvDropAudio(el){ try { el.pause(); el.removeAttribute('src'); el.load(); } catch(e){ /* gone */ } }
 function fvToggle(){
   if(!fvS) return;
   if(fvS.playing || fvS.waiting) fvStop(); else fvPlay();
@@ -505,6 +540,7 @@ function fvStartOver(){
   if(fvS.drill){ if(typeof fvDrillStartOver === 'function') fvDrillStartOver(); return; }
   fvStop();
   if(fvS.game && typeof fvGameReset === 'function') fvGameReset();
+  fvLoopReset();                           // LOOP AND BUILD: round 1 again, at the slowest speed with Build up speed on
   fvS.pos = fvPartFrom() - fvLeadInBars();
   fvS.ended = false;
   fvPlay();
@@ -517,18 +553,210 @@ function fvRetrack(){
   fvSetRootClock();
   if(was) fvPlay(); else { fvDraw(fvS.pos); fvPaintControls(); }
 }
-/* Never while a video is being saved (its controls are off; this holds if one is reached anyway). */
-function fvSetStop(i){ if(!fvS || fvS.recording || fvS.stop === i) return; fvS.stop = i; fvRetrack(); }
+/* Never while a video is being saved (its controls are off; this holds if one is reached anyway). A speed picked by hand
+   turns Build up speed off and leaves Loop on (LOOP AND BUILD: the card's take-over rule). */
+function fvSetStop(i){ if(!fvS || fvS.recording || fvS.stop === i) return; fvS.build = false; fvS.stop = i; fvRetrack(); }
 function fvSetGuitar(on){ if(!fvS || fvS.recording || fvS.guitar === on) return; fvS.guitar = on; fvRetrack(); }
+/* ── LOOP AND BUILD: Loop this part and Build up speed ──
+   (Jonathan, 2026-12-31: "Build 1 to 4".) The song card's two switches (app/cards-loop.js), its look, strings and rules:
+     Loop this part   the section picked repeats until the switch is turned off. With Whole song picked it is the section
+                      playing (or shown) now, and the Section list says which; turned off, the list goes back to Whole
+                      song and the song goes on. Picking Whole song turns it off. A song of one section repeats whole.
+     Build up speed   turns Loop on and starts the section at the slowest speed; after every PC_BUILD_LAPS rounds it moves
+                      one stop up the speed control until Normal, then keeps looping. The line under the switches says
+                      the round. Pause and Play keep the round; Start over starts the climb again. A speed picked by hand
+                      turns it off and leaves Loop on (the card's third switch, Stay at this speed, is not needed here).
+   Both are off when the view opens, unless its card has them on (fvCardState). Not in the games. Nothing is stored.
+   THE LAP has no gap: a second <audio> waits at the section's first bar and overlaps the first by PC_SPARE_START, as
+   the card's does (THE SPARE, app/cards.js); with none ready the song seeks.
+   THE PICTURE knows it repeats: fvLoopTimeline() is the song up to the section and then the section over and over, so
+   near the end the TAB, the dark dots, the glide and the Next chart already show the section's first notes. The place
+   drawn is the place in the song plus whole rounds (fvLoopAt); past `n` rounds every round looks the same, so it stays
+   on round n. */
+/* The speed control's stops, slowest first: the four of the slider, or the two-way switch's Slower and Normal. */
+function fvStops(){ return fvS.ok.v.card.slowest || pcOneFile(fvS.ok.L.tr) ? [0, 1, 2, 3] : [1, 3]; }
+/* The section at window bars `b`. */
+function fvSecAt(b){
+  const L = fvS.ok.L;
+  let k = 0;
+  L.sections.forEach((S, i) => { if(S.fromBar - L.firstBar <= b + 1e-6) k = i; });
+  return k;
+}
+function fvLoopTimeline(){
+  const s = fvS, L = s.ok.L, from = fvPartFrom(), len = fvPartTo() - from, n = Math.max(1, Math.ceil(8 / len));   // 8 bars of rounds each side: more than the TAB or a camera looks at
+  const own = s.part == null ? L.sections : [L.sections[s.part]], secs = s.part == null ? [] : L.sections.slice(0, s.part);
+  for(let k = 0; k <= 2 * n; k++) own.forEach(S => secs.push(Object.assign({}, S, { fromBar: S.fromBar + k * len })));
+  return { T: FV_CORE.fvTimeline({ firstBar: L.firstBar, tr: L.tr, sections: secs }, { chords: typeof CHORD_DIAGRAMS !== 'undefined' ? CHORD_DIAGRAMS : null }), from, len, n };
+}
+/* The timeline the picture reads, the place in it of window bars `pos`, and the song's own bar at a place in it. A video
+   being saved is one time through (fingerview-video.js): the song's own. */
+function fvT(){ const s = fvS; return s.loopT && !s.recording ? s.loopT.T : s.ok.T; }
+function fvLoopAt(pos){ const s = fvS, lp = s.loopT; return lp && !s.recording ? pos + Math.min(s.laps, lp.n) * lp.len : pos; }
+function fvLoopBar(b){
+  const lp = fvS.loopT;
+  return lp && !fvS.recording && b > lp.from ? b - Math.floor((b - lp.from) / lp.len + 1e-9) * lp.len : b;
+}
+/* Round 1 of the part now picked (a new song, part or version; Start over). */
+function fvLoopReset(){
+  const s = fvS;
+  if(s.part == null && s.ok.L.sections.length > 1) s.loop = s.build = false;
+  s.laps = 0;
+  if(s.build){ s.stop = fvStops()[0]; s.climb = 0; }
+  s.loopT = s.loop && !s.game && !s.drill ? fvLoopTimeline() : null;
+}
+function fvSetLoop(on){
+  const s = fvS;
+  if(!s || !s.ok || s.recording || s.game || s.drill || s.loop === on) return;
+  s.loop = on;
+  if(on){
+    if(s.part == null && s.ok.L.sections.length > 1){ s.part = fvSecAt(Math.min(s.pos, s.ok.T.endBars - 0.01)); s.loopWhole = true; }
+    s.laps = 0;
+    s.loopT = fvLoopTimeline();
+    if(s.ended){ s.pos = fvPartFrom() - fvLeadInBars(); s.ended = false; }
+    fvSparePark();
+  } else {
+    s.build = false;
+    if(s.loopWhole) s.part = null;
+    s.loopWhole = false;
+    s.loopT = null;
+    fvLapCancel();
+  }
+  if(!s.playing) fvDraw(s.pos);
+  fvPaintControls();
+}
+function fvSetBuild(on){
+  const s = fvS;
+  if(!s || !s.ok || s.recording || s.game || s.drill || s.build === on) return;
+  if(!on){ s.build = false; fvLapCancel(); fvSparePark(); fvPaintControls(); return; }
+  fvSetLoop(true);
+  const was = s.playing || s.waiting;
+  fvStop();
+  s.build = true;
+  fvLoopReset();
+  s.pos = fvPartFrom() - fvLeadInBars();
+  s.ended = false;
+  fvSetRootClock();
+  if(was) fvPlay(); else { fvDraw(s.pos); fvPaintControls(); }
+}
+/* The round coming up: { stop, up (one stop faster), rate, src, win }. */
+function fvLapNext(){
+  const s = fvS, stops = fvStops(), faster = stops[stops.indexOf(s.stop) + 1];
+  const up = s.build && s.climb + 1 >= PC_BUILD_LAPS && faster !== undefined;
+  const stop = up ? faster : s.stop, info = fvStopInfo(stop), guitar = s.root.dataset.guitar === '1';
+  return { stop, up, rate: info.rate, src: snippetSrc(s.ok.L.tr, info.slow, guitar), win: pcWindow(s.ok.L, info.slow, guitar) };
+}
+function fvSparePark(){
+  const s = fvS;
+  if(!s || !s.playing || !s.audio || !s.loopT || s.leaving) return;
+  const nx = fvLapNext();
+  if(songFileNeedsLoad(nx.src)) return;    // a private song's next file, not on this device yet: the lap loads it (fvLapTick)
+  const sp = s.spare || (s.spare = fvNewAudio());
+  slowestApplyRate(sp, nx.rate);
+  /* Where it waits is read when the file is in, not when it was asked for. */
+  const seek = () => { if(fvS === s && s.spare === sp && s.loopT){ try { sp.currentTime = snipTimeAtBars(fvLapNext().win, s.loopT.from); } catch(e){ /* the lap seeks instead */ } } };
+  if(!twinSrcIs(sp, nx.src)){ sp.addEventListener('loadedmetadata', seek, { once: true }); sp.src = nx.src; sp.load(); }
+  else if(sp.readyState >= 1) seek();
+}
+function fvSpareReady(nx){
+  const sp = fvS.spare;
+  return !!sp && twinSrcIs(sp, nx.src) && sp.readyState >= 3 && !sp.seeking && Math.abs(sp.currentTime - snipTimeAtBars(nx.win, fvS.loopT.from)) < 0.05;
+}
+/* Every frame of a looping part (pcFrame's lap, app/cards.js). False: this frame is over (the song stopped to load). */
+function fvLapTick(){
+  const s = fvS, old = s.audio, end = fvTimeAt(fvPartTo()), left = (end - old.currentTime) / (old.playbackRate || 1);
+  if(s.leaving || left > PC_LAP_LEAD) return true;
+  if(!old.ended && fvSpareReady(fvLapNext())){
+    s.leaving = old;
+    s.hand = [setTimeout(() => {
+      if(fvS !== s || s.leaving !== old) return;
+      const nx = fvLapNext(), sp = s.spare;
+      if(!fvSpareReady(nx)){ s.leaving = null; return; }
+      slowestApplyRate(sp, nx.rate);
+      sp.play().catch(() => {});
+      s.audio = sp; s.spare = null;
+      fvLapDone(nx);
+    }, Math.max(0, (left - PC_SPARE_START) * 1000)), setTimeout(() => {
+      if(fvS !== s || s.leaving !== old) return;
+      s.leaving = null;
+      if(s.audio === old) return;          // the spare never started: the seek below
+      try { old.pause(); } catch(e){ /* gone */ }
+      s.spare = old;
+      fvSparePark();
+    }, Math.max(0, left * 1000 - 4))];
+    return true;
+  }
+  if(left > 0.02 && !old.ended) return true;
+  const nx = fvLapNext(), same = twinSrcIs(old, nx.src);
+  if(!same){                               // the next speed is another file and it is not ready: start it at the section
+    fvStop();
+    fvLapDone(nx);
+    s.pos = s.loopT.from;
+    fvPlay();
+    return false;
+  }
+  try { old.currentTime = snipTimeAtBars(nx.win, s.loopT.from); } catch(e){ /* tried again next frame */ }
+  slowestApplyRate(old, nx.rate);
+  if(old.paused) old.play().catch(() => {});
+  fvLapDone(nx);
+  fvSparePark();
+  return true;
+}
+function fvLapDone(nx){
+  const s = fvS;
+  s.laps++;
+  s.climb = nx.up ? 0 : s.climb + 1;
+  if(nx.up){ s.stop = nx.stop; fvSetRootClock(); }
+  s.src = nx.src;
+  if(s.build) fvPaintControls();
+}
+/* No lap coming: the two timers, the element on its way out and the spare. */
+function fvLapCancel(){
+  const s = fvS;
+  (s.hand || []).forEach(clearTimeout);
+  s.hand = [];
+  if(s.leaving && s.leaving !== s.audio) fvDropAudio(s.leaving);
+  s.leaving = null;
+  if(s.spare){ const sp = s.spare; s.spare = null; fvDropAudio(sp); }
+}
+/* "Round 1 of 2 at Slowest", the card's own line (pcLoopStatus), while Build up speed is on. */
+function fvRoundText(){
+  const s = fvS;
+  if(!s.build) return '';
+  const stops = fvStops(), v = { n: s.climb + 1, total: PC_BUILD_LAPS, speed: t(['ca.cardSlowest', 'ca.cardSlower', 'ca.cardSlow', 'ca.cardNormal'][s.stop]) };
+  return t(s.stop === stops[stops.length - 1] ? 'pc.lapAt' : 'pc.lapOf', v);
+}
+/* What the song's card is on (its button was pressed: fvLaunchFromCard, before the card's song is stopped): the speed
+   stop, the section, Loop and Build. The section is the lit button's; the first one counts only with Loop on (it is lit
+   on a card nobody has touched, whose Play is the whole song), and a song that has played to its end is the whole song.
+   null: the defaults. */
+function fvCardState(id){
+  const root = [...document.querySelectorAll('.pc')].find(r => r.dataset.id === id && r.getClientRects().length);
+  if(!root) return null;
+  const range = root.querySelector('.pc-speed-range'), two = root.querySelector('.pc-player .pc-speed:not(.pc-guitar)');
+  const cur = root.querySelector('.pc-sec.cur[data-sec]'), line = root.querySelector('.pc-status');
+  const loop = !!cur && root.dataset.loop === '1', sec = cur ? Number(cur.dataset.sec) || 0 : 0;
+  const first = !sec && (!loop || root.dataset.release === '1'), over = !loop && !!line && line.textContent === t('ca.cardSongEnd');
+  const part = first || over ? null : sec;
+  return { stop: range ? Number(range.value) : two && two.getAttribute('aria-checked') === 'false' ? 1 : 3,
+           part, loop: part != null && loop, build: part != null && loop && root.dataset.build === '1' };
+}
 /* Back one / Next one: pause, move to that note's or chord's start, show it, sound it once through playNote().
-   A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. */
+   A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. In a part
+   that repeats (LOOP AND BUILD) a step past either end comes round to the other. */
 function fvStepBy(dir){
   if(!fvS || !fvS.ok || fvS.game || fvS.drill) return;   // WHAT'S NEXT?: a step would show the answer
   fvStop();
-  const T = fvS.ok.T, i = FV_CORE.fvStep(T, fvS.pos, dir);
-  if(i < 0) return;
+  const T = fvT(), lp = fvS.loopT;
+  let i = FV_CORE.fvStep(T, fvLoopAt(fvS.pos), dir);
+  /* In a part that repeats: on from its lead-in is its first note, back from its first note is its last. */
+  if(lp && (i < 0 || T.events[i].at < lp.from - 1e-6)){
+    if(dir < 0) fvS.laps = lp.n;
+    i = FV_CORE.fvStep(T, dir > 0 ? lp.from - 1e-3 : fvLoopAt(Math.max(fvS.pos, lp.from)), dir);
+  }
+  if(i < 0 || (lp && T.events[i].at < lp.from - 1e-6)) return;   // a part where nothing is played
   const ev = T.events[i];
-  fvS.pos = ev.at;
+  fvS.pos = fvLoopBar(ev.at);
+  if(lp) fvS.laps = Math.round((ev.at - fvS.pos) / lp.len);
   fvS.ended = false;
   if(!window.coachMicLive) fvSound(ev);
   fvDraw(fvS.pos);
@@ -563,6 +791,7 @@ function fvKeydown(e){
   if((e.key === ' ' || e.key === 'Spacebar') && !onButton){ e.preventDefault(); fvToggle(); return; }
   if(e.key === 'ArrowLeft'){ e.preventDefault(); fvStepBy(-1); return; }
   if(e.key === 'ArrowRight'){ e.preventDefault(); fvStepBy(1); return; }
+  if(e.key.toLowerCase() === 'l' && !e.shiftKey && !(e.target && e.target.matches && e.target.matches('select, input'))){ e.preventDefault(); fvSetLoop(!fvS.loop); }   // the card's key for Loop this part
 }
 
 /* ── The page around the stage ── */
@@ -596,6 +825,9 @@ function fvRender(){
   const tr = s.ok.L.tr, card = s.ok.v.card;
   const speed = (card.slowest || pcOneFile(tr)) ? pcSpeed3Html(tr, true, card, false, s.stop) : pcSpeedSwitchHtml(true, false);
   const guitar = s.hasFull ? pcGuitarSwitchHtml() : '';
+  /* LOOP AND BUILD: the card's own two switches (pcLoopHtml, app/cards-loop.js), as a plain card draws them; fvWire()
+     listens. Its third switch, Stay at this speed, stays hidden. */
+  const loop = s.game ? '' : `<div class="fv-loop">${pcLoopHtml(Object.assign({}, s.ok.L, { rounds: null, release: false }), false)}<p class="fv-round" role="status"></p></div>`;
   const T = s.ok.T;
   /* The legend: only the lines this song uses (code-hygiene rule 5). */
   const notes = T.events.filter(e => e.kind === 'note'), chords = T.events.filter(e => e.kind === 'chord');
@@ -645,7 +877,7 @@ function fvRender(){
     +     `<p class="fv-dir">${fvEsc(t(game ? 'fvg.directions' : T.hasChords ? 'fv.directions.chords' : 'fv.directions.riff'))}</p>`
     +     `<div class="fv-row"><button type="button" class="fv-play" data-act="play"></button><button type="button" class="fv-btn" data-act="over">${fvEsc(t('rep.startOver'))}</button></div>`
     +     `<div class="sf-line" role="status"></div>`
-    +     `<div class="fv-speed">${speed}${guitar}</div>`
+    +     `<div class="fv-speed">${speed}${guitar}</div>${loop}`
     +     (game ? fvGameScoreHtml() : `<div class="fv-row"><button type="button" class="fv-btn" data-act="prev">&#x2190; ${fvEsc(t(chordSteps ? 'fv.prevChord' : 'fv.prevNote'))}</button><button type="button" class="fv-btn" data-act="next">${fvEsc(t(chordSteps ? 'fv.nextChord' : 'fv.nextNote'))} &#x2192;</button></div>`)
     +     (legend ? `<ul class="fv-legend">${legend}</ul>` : '')
     +     (fvTeacher() ? `<div class="fv-video"></div>` : '')
@@ -673,6 +905,9 @@ function fvWire(){
   if(two) two.addEventListener('click', () => fvSetStop(fvS.stop === 3 ? 1 : 3));
   const gtr = fvS.root.querySelector('.fv-speed .pc-guitar');
   if(gtr) gtr.addEventListener('click', () => fvSetGuitar(!fvS.guitar));
+  const sw = (name, fn) => { const b = fvS.root.querySelector(`.fv-loop [data-loop-sw="${name}"]`); if(b) b.addEventListener('click', fn); };
+  sw('loop', () => fvSetLoop(!fvS.loop));
+  sw('build', () => fvSetBuild(!fvS.build));
   fvS.root.querySelectorAll('[data-gpart]').forEach(b => b.addEventListener('click', () => fvPickGuitarPart(b.dataset.gpart)));
   fvS.root.querySelectorAll('[data-chords]').forEach(b => b.addEventListener('click', () => fvPickChords(b.dataset.chords)));
   fvS.root.querySelectorAll('[data-pick]').forEach(sel => sel.addEventListener('change', e => {
@@ -714,10 +949,18 @@ function fvPaintControls(stepped){
   };
   sw(q('.fv-speed .pc-speed:not(.pc-guitar)'), s.stop === 3);
   sw(q('.fv-speed .pc-guitar'), s.guitar);
+  /* LOOP AND BUILD: the two switches, the section that repeats in the Section list, and the round. */
+  const loopSw = (name, on) => { const b = q(`.fv-loop [data-loop-sw="${name}"]`); if(b) b.setAttribute('aria-checked', String(on)); };
+  loopSw('loop', s.loop);
+  loopSw('build', s.build);
+  const partSel = q('[data-pick="part"]'), partVal = s.part == null ? '' : String(s.part);
+  if(partSel && partSel.value !== partVal) partSel.value = partVal;
+  const round = q('.fv-round'), roundText = fvRoundText();
+  if(round && round.textContent !== roundText) round.textContent = roundText;
   const T = s.ok.T, prev = q('[data-act="prev"]'), next = q('[data-act="next"]');
   /* While the song plays a press pauses it and steps from where it is, so both stay on. */
-  if(prev) prev.disabled = !s.playing && FV_CORE.fvStep(T, s.pos, -1) < 0;
-  if(next) next.disabled = !s.playing && FV_CORE.fvStep(T, s.pos, 1) < 0;
+  if(prev) prev.disabled = !s.playing && !s.loopT && FV_CORE.fvStep(T, s.pos, -1) < 0;
+  if(next) next.disabled = !s.playing && !s.loopT && FV_CORE.fvStep(T, s.pos, 1) < 0;
   const now = q('.fv-now');
   if(now) now.setAttribute('aria-live', s.playing ? 'off' : 'polite');
   if(stepped && now) now.textContent = fvNowText(s.last);
@@ -729,7 +972,7 @@ function fvStringName(si){
 /* The "now" line: what is sounding, in words. */
 function fvNowText(st){
   if(!st || st.cur < 0) return '';
-  const ev = fvS.ok.T.events[st.cur], p = ev.places[0];
+  const ev = fvT().events[st.cur], p = ev.places[0];
   if(ev.kind === 'chord') return ev.name;
   if(fvIsMuted(ev)) return t('fv.nowMute', { string: fvStringName(p.s) });
   return p.f === 0 ? t('games.wait.stringOpen', { string: fvStringName(p.s) }) : t('games.wait.stringFret', { string: fvStringName(p.s), fret: p.f });
@@ -780,6 +1023,15 @@ function fvBuildNeck(done){
   const fits = (c, e) => e.places.every(p => { const q = fvPlaceIn(c, p); return q.x - q.r > 12 && q.x + q.r < FV_STAGE.W - 12 && q.y - q.r > FV_LANE.band + 8 && q.y + q.r < FV_STAGE.H - 12; });
   let dist = FV_CAM.dist + Math.max(0, span - FV_CAM.closeSpan) * FV_CAM.perInch;
   for(let n = 0; n < 30 && !evs.every(e => fits(fvCamera(mid, dist), e)); n++) dist += 0.25;
+  s.neck = { ready: true, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
+             mid, dist, follow, fits, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1), close: follow && fvCloseCam(T), closeCache: null };
+  s.neck.aims = fvAims(T);
+  if(done) done();
+}
+/* A timeline's camera targets and ranges under the song's camera, one of each per event: the song's own, and a looping
+   part's (LOOP AND BUILD), whose events are its own. */
+function fvAims(T){
+  const { mid, dist, follow, xa, xb, fits } = fvS.neck;
   /* Each event's own camera target (a followed song): toward its places, held back until it fits. */
   const aim = T.events.map(e => {
     if(!follow || e.kind === 'rest' || !e.places.length) return null;
@@ -796,21 +1048,24 @@ function fvBuildNeck(done){
     for(let k = 0; k <= 48; k++){ const tx = xa + (xb - xa) * k / 48; if(fits(fvCamera(tx, dist), e)){ if(a == null) a = tx; b = tx; } }
     return a == null ? null : [a, b];
   });
-  s.neck = { ready: true, range, maxFret, lastFret: Math.max(15, maxFret + 1), xEnd: fvFX(Math.max(16.4, maxFret + 5)), lo, hi, xa, xb,
-             mid, dist, follow, aim, count: 6 * (maxFret + 1), want: 6 * (maxFret + 1),
-             close: follow && fvCloseCam(T), closeCache: null };
-  if(done) done();
+  return { aim, range };
+}
+function fvAimsNow(){
+  const s = fvS;
+  if(!s.loopT || s.recording) return s.neck.aims;
+  if(s.loopT.neck !== s.neck){ s.loopT.neck = s.neck; s.loopT.aims = fvAims(s.loopT.T); }
+  return s.loopT.aims;
 }
 /* Where the camera aims at `bars`: the sounding (or last) event's own target; before the first, the first's. */
 function fvAimAt(bars){
-  const T = fvS.ok.T, nk = fvS.neck;
-  let k = FV_CORE.startedAt(T, bars);
-  while(k >= 0 && nk.aim[k] == null) k--;
-  if(k < 0) k = nk.aim.findIndex(x => x != null);
-  return k >= 0 ? nk.aim[k] : nk.mid;
+  const aim = fvAimsNow().aim;
+  let k = FV_CORE.startedAt(fvT(), bars);
+  while(k >= 0 && aim[k] == null) k--;
+  if(k < 0) k = aim.findIndex(x => x != null);
+  return k >= 0 ? aim[k] : fvS.neck.mid;
 }
-/* The camera at `bars` (a pure function of the place in the song and the speed, so a paused frame, a video frame and
-   a playing frame at the same place agree): a followed song's aim, smoothed over +/- followSec. */
+/* The camera at `bars` of the timeline drawn (a pure function of the place in it and the speed, so a paused frame, a video
+   frame and a playing frame at the same place agree): a followed song's aim, smoothed over +/- followSec. */
 function fvCamAt(bars){
   const nk = fvS.neck;
   if(nk.close) return fvCloseCamAt(bars);
@@ -822,7 +1077,7 @@ function fvCamAt(bars){
     acc += fvSteadyAim(bars + tau / spb, spb) * w; wsum += w;
   }
   let tx = acc / wsum;
-  const k = FV_CORE.startedAt(fvS.ok.T, bars), R = k >= 0 && nk.range ? nk.range[k] : null;
+  const k = FV_CORE.startedAt(fvT(), bars), R = k >= 0 ? fvAimsNow().range[k] : null;
   if(R) tx = Math.max(R[0], Math.min(R[1], tx));
   return fvCamera(tx, nk.dist);
 }
@@ -851,7 +1106,7 @@ function fvClosePlaces(T, bars, W){
   return places;
 }
 function fvCloseRaw(bars, spb){
-  const T = fvS.ok.T, ev = T.events;
+  const T = fvT(), ev = T.events;
   const places = fvClosePlaces(T, bars, FV_CLOSE.windowSec / spb);
   if(!places.length){
     let k = FV_CORE.startedAt(T, bars);
@@ -948,10 +1203,13 @@ function fvCloseRaw(bars, spb){
    points, smoothed over +/- followSec with fvCamAt()'s weights. */
 function fvCloseCamAt(bars){
   const nk = fvS.neck, spb = fvSecPerBar(), key = spb.toFixed(6);
-  if(!nk.closeCache || nk.closeCache.key !== key) nk.closeCache = { key, grid: new Map() };
-  const G = nk.closeCache.grid, step = FV_CLOSE.gridSec / spb;
-  const raw = i => { let v = G.get(i); if(!v){ v = fvCloseRaw(i * step, spb); G.set(i, v); } return v; };
-  const at = b => { const u = b / step, i = Math.floor(u), k = u - i, A = raw(i), B = raw(i + 1); return { tx: fvLerp(A.tx, B.tx, k), dist: fvLerp(A.dist, B.dist, k) }; };
+  const T = fvT();
+  if(!nk.closeCache || nk.closeCache.key !== key || nk.closeCache.T !== T) nk.closeCache = { key, T, grid: new Map() };
+  /* In a part that repeats, a whole number of steps a round, counted from the part's start: every round is seen alike. */
+  const lp = T === fvS.ok.T ? null : fvS.loopT, org = lp ? lp.from : 0;
+  const G = nk.closeCache.grid, step = lp ? lp.len / Math.max(1, Math.round(lp.len * spb / FV_CLOSE.gridSec)) : FV_CLOSE.gridSec / spb;
+  const raw = i => { let v = G.get(i); if(!v){ v = fvCloseRaw(org + i * step, spb); G.set(i, v); } return v; };
+  const at = b => { const u = (b - org) / step, i = Math.floor(u), k = u - i, A = raw(i), B = raw(i + 1); return { tx: fvLerp(A.tx, B.tx, k), dist: fvLerp(A.dist, B.dist, k) }; };
   let tx = 0, dist = 0, wsum = 0;
   const sd = FV_CLOSE.smoothSec;
   for(let j = -14; j <= 14; j++){
@@ -1056,12 +1314,12 @@ function fvNeckLayer(c){
   return P.neck;
 }
 
-/* ── The stage, one frame ── */
-function fvDraw(bars){
+/* ── The stage, one frame ── at window bars `pos` (in a part that repeats, `bars` is the place in its rounds: fvLoopAt) */
+function fvDraw(pos){
   const s = fvS;
   if(!s || !s.ok || !s.g || !s.neck) return;
-  if(s.drill && s.drill.hide){ fvDrillDrawNames(bars); return; }   // THE FRETBOARD SWITCH (fingerview-game.js): chord names only
-  const g = s.g, W = FV_STAGE.W, H = FV_STAGE.H, T = s.ok.T, nk = s.neck;
+  if(s.drill && s.drill.hide){ fvDrillDrawNames(pos); return; }   // THE FRETBOARD SWITCH (fingerview-game.js): chord names only
+  const g = s.g, W = FV_STAGE.W, H = FV_STAGE.H, T = fvT(), nk = s.neck, bars = fvLoopAt(pos);
   const spb = fvSecPerBar();
   const laneAhead = FV_LANE_BEATS / T.bpb;
   const headX = FV_LANE.left + (FV_LANE.right - FV_LANE.left) * FV_LANE.headAt;
@@ -1069,12 +1327,12 @@ function fvDraw(bars){
   const travel = FV_TRAVEL && !s.reduce;
   const moving = s.playing || !!s.recording;   // a video being saved draws as the song playing
   const opts = { travel, travelBars: FV_TRAVEL_SEC / spb, trailBars: 0,
-                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: fvSecPerBarAt(bars) / T.bpb };
+                 laneAhead, laneBehind: (headX - FV_LANE.left) / pxPerBar, nextBeats: FV_NEXT_BEATS, secPerBeat: fvSecPerBarAt(pos) / T.bpb };
   const st = FV_CORE.fvStateAt(T, bars, opts);
   s.last = st;
   const c = s.cam = fvCamAt(bars);
-  const drawn = { bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], marks: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
-                  streaks: 0, chord: null, hold: null, rings: [], label: null, stayLine: '' };
+  const drawn = { bars: pos, at: bars, headX, cam: { tx: c.tx, dist: c.dist }, laneY: {}, lane: [], marks: [], names: [], frets: [], dot: null, ring: null, trail: 0, streak: false,
+                  streaks: 0, chord: null, hold: null, rings: [], label: null, stayLine: '', next: null, beats: [], barLines: [], nut: [] };
   const curEv = st.cur >= 0 ? T.events[st.cur] : null;
   /* Seconds since the last pick or strum that is still sounding (a chord carried on is strummed again). */
   const lastEv = st.last >= 0 ? T.events[st.last] : null;
@@ -1125,7 +1383,7 @@ function fvDraw(bars){
     if(gh.kind === 'ring') drawn.ring = { x: pl.x, y: pl.y, s: gh.p.s, f: gh.p.f };
     else drawn.rings.push({ s: gh.p.s, f: gh.p.f, x: pl.x, y: pl.y, finger: gh.p.finger || null });
     if(gh.a <= 0.03) return;
-    if(gh.p.f === 0){ fvNutRing(g, c, gh.p.s, FV_STAGE.nextEdge, 0.75 * gh.a); return; }
+    if(gh.p.f === 0){ fvNutPlate(g, c, gh.p.s, gh.a); fvNutRing(g, c, gh.p.s, FV_STAGE.nextEdge, 0.75 * gh.a); return; }
     const x = fvSpotX(gh.p.f);
     fvDisc(g, c, x, fvSY(gh.p.s, x), FV_NECK.discZ, FV_NECK.disc * 0.9, FV_STAGE.next, FV_STAGE.nextEdge, gh.p.finger, FV_STAGE.nextInk, 0.75 * gh.a);
   });
@@ -1234,6 +1492,7 @@ function fvDraw(bars){
   /* Open strings played: a gold ring at the nut. Strings not played in a chord: a small dim X there. */
   const ringIn = Math.min(1, Math.max(0, sinceSec) / 0.12);
   const openNow = chord ? chord.open : (st.dot && st.dot.k === 1 && st.dot.to.f === 0 ? [st.dot.to.s] : []);
+  openNow.concat(chord ? chord.muted : []).forEach(si => { fvNutPlate(g, c, si, 1); drawn.nut.push(si); });
   openNow.forEach(si => fvNutRing(g, c, si, FV_STAGE.dot, moving ? ringIn : 1));
   if(chord) chord.muted.forEach(si => fvNutX(g, c, si));
 
@@ -1290,7 +1549,7 @@ function fvDraw(bars){
      while the nut is in the picture, after the TAB's band (the band fades out over the top of the neck, and with the
      close camera the nut sits just under the TAB's last line). */
   {
-    const openLit = !!(curEv && !mutedNow && curEv.places.some(p => p.f === 0));
+    const openLit = !!(curEv && !mutedNow && curEv.places.some(p => p.f === 0)), under = FV_LANE.top + 5 * FV_LANE.gap + 42;   // never into the row of beats above it
     const q = fvP(c, -0.5, fvEdge(-0.5, 1) + 0.42, 0.25), label = t('fv.open');
     g.font = fvFont(Math.max(17, q[2] * 0.3), 800);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1298,11 +1557,12 @@ function fvDraw(bars){
     if(!(q[1] - 14 < FV_LANE.top + 5 * FV_LANE.gap + 22 || q[0] - half < 6 || q[0] + half > W - 6 || q[1] > H - 10)){
       g.globalAlpha = 1;
       g.fillStyle = openLit ? FV_STAGE.dot : FV_STAGE.text3;
-      g.fillText(label, q[0], q[1]);
-      drawn.open = { x: q[0], y: q[1], lit: openLit, text: label, half };
+      g.fillText(label, q[0], Math.max(under, q[1]));
+      drawn.open = { x: q[0], y: Math.max(under, q[1]), lit: openLit, text: label, half };
     }
   }
-  if(chord) fvDrawChordName(g, st, chord, drawn);
+  const nextWords = fvDrawNext(g, st, drawn);
+  if(chord) fvDrawChordName(g, st, chord, drawn, nextWords);
   g.restore();
   s.drawn = drawn;
 
@@ -1329,14 +1589,20 @@ function fvDisc(g, c, x, y, z, R, fill, edge, label, ink, alpha){
     if(label){ g.fillStyle = ink; g.font = fvFont(r * 1.25, 800); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(label), 0, r * 0.06); }
   });
 }
+/* THE NUT'S MARKS (Jonathan, 2026-12-31, "clearer open strings"): each ring and X lies on a dark disc of its own, because
+   gold and white on the tan headstock were too close to it to read (1.15:1 and 1.6:1; now about 9:1 and 15:1). */
+const FV_NUT_PLATE = '#1b1510';
+function fvNutPlate(g, c, si, alpha){
+  fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.065, () => { g.globalAlpha = 0.92 * alpha; g.fillStyle = FV_NUT_PLATE; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.fill(); });
+}
 /* A ring at the nut on string si (an open string played; the next note's open string, quieter). */
 function fvNutRing(g, c, si, colour, alpha){
-  fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.07, () => { g.globalAlpha = alpha; g.strokeStyle = colour; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, 10, 0, Math.PI * 2); g.stroke(); });
+  fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.07, () => { g.globalAlpha = alpha; g.strokeStyle = colour; g.lineWidth = 4.5; g.beginPath(); g.arc(0, 0, 9.5, 0, Math.PI * 2); g.stroke(); });
 }
-/* A small dim X at the nut on a string a chord does not play. */
+/* A small X at the nut on a string a chord does not play. */
 function fvNutX(g, c, si){
   fvOnBoard(g, c, -0.5, fvSY(si, 0), 0.07, () => {
-    g.globalAlpha = 0.6; g.strokeStyle = FV_STAGE.text; g.lineWidth = 3; g.lineCap = 'round';
+    g.globalAlpha = 0.95; g.strokeStyle = FV_STAGE.text; g.lineWidth = 3.6; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-7, -7); g.lineTo(7, 7); g.moveTo(7, -7); g.lineTo(-7, 7); g.stroke();
   });
 }
@@ -1421,10 +1687,41 @@ function fvStreak(g, c, sk){
    disc on the neck, no glow, no fret number lit, and no string shake: the hand touches the string and does not press. */
 const FV_MUTE_DOT = '#cfc9de';   // a muted note's disc: pale, never the gold of a pressed note
 function fvIsMuted(ev){ return !!(ev && ev.kind === 'note' && ev.tech && ev.tech.mute); }
+/* BAR LINES AND BEATS in the TAB (Jonathan, 2026-12-31): a line where each bar starts, a little left of its first beat so
+   it never runs through a fret number, and under the lines the beats counted as the card counts them (1 2 3 4; six in
+   6/8), the beat playing gold. Each bar in its own meter (METER CHANGES, app/cards.js). Not before the lead-in or after
+   the song's last bar. */
+const FV_BEATS = Object.freeze({ lineDx: -19, y: 24, now: 22, size: 19, passed: 0.3, ahead: 0.6, line: 0.75 });
+function fvDrawBeats(g, bars, headX, pxPerBar, drawn){
+  const s = fvS, L = FV_LANE, B = FV_BEATS, tr = s.ok.L.tr, first = s.ok.L.firstBar, end = s.loopT && !s.recording ? Infinity : s.ok.T.endBars;
+  const bot = L.top + 5 * L.gap, y = bot + B.y, xAt = b => headX + (b - bars) * pxPerBar, inside = x => x >= L.left - 0.01 && x <= L.right + 0.01;
+  let now = null;
+  g.strokeStyle = FV_STAGE.text; g.fillStyle = FV_STAGE.text; g.lineWidth = 2; g.font = fvFont(B.size, 600);
+  for(let b = Math.max(-fvLeadInBars(), Math.floor(bars - (headX - L.left) / pxPerBar - 1e-4)); b <= end && xAt(b) + B.lineDx <= L.right + 0.01; b++){
+    const lx = xAt(b) + B.lineDx;
+    if(inside(lx)){
+      g.globalAlpha = b < bars - 1e-6 ? B.passed : B.line;
+      g.beginPath(); g.moveTo(lx, L.top); g.lineTo(lx, bot); g.stroke();
+      drawn.barLines.push({ b, x: lx });
+    }
+    if(b >= end) break;
+    const m = trackMeterAt(tr, fvLoopBar(b) + first), n = m.beatsPerBar * (m.countSix ? 3 : 1);
+    for(let k = 0; k < n; k++){
+      const x = xAt(b + k / n), on = bars >= b + k / n - 1e-6 && bars < b + (k + 1) / n - 1e-6;
+      if(!inside(x)) continue;
+      drawn.beats.push({ b, n: k + 1, of: n, x, on });
+      if(on){ now = { x, n: k + 1 }; continue; }
+      g.globalAlpha = x < headX ? B.passed : B.ahead;
+      g.fillText(String(k + 1), x, y);
+    }
+  }
+  g.globalAlpha = 1;
+  if(now){ g.fillStyle = FV_STAGE.dot; g.font = fvFont(B.now, 800); g.fillText(String(now.n), now.x, y); }
+}
 /* The TAB at the top: the numbers slide right to left through the gold playhead and turn gold on it when HEARD;
    passed ones dim; the chords' names above their columns. */
 function fvDrawLane(g, st, drawn, headX, pxPerBar){
-  const L = FV_LANE, P = fvPaint();
+  const L = FV_LANE, P = fvPaint(), T = fvT();
   g.fillStyle = P.band; g.fillRect(0, 0, FV_STAGE.W, L.band);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   FV_CORE.LANE_ORDER.forEach((letter, row) => {
@@ -1437,7 +1734,8 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
   });
   const laneTop = L.top - 44, laneBot = L.top + 5 * L.gap + 22;
   g.save();
-  g.beginPath(); g.rect(L.left - 4, laneTop - 4, L.right - L.left + 8, laneBot - laneTop + 8); g.clip();
+  g.beginPath(); g.rect(L.left - 4, laneTop - 4, L.right - L.left + 8, laneBot - laneTop + 24); g.clip();
+  fvDrawBeats(g, drawn.at, headX, pxPerBar, drawn);
   const names = [];
   st.lane.forEach(n => {
     const x = headX + n.dx * pxPerBar, on = n.i === st.cur;
@@ -1447,12 +1745,12 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
     g.font = fvFont(22, 800);
     n.places.forEach(p => {
       const letter = FV_CORE.LANE_ORDER[5 - p.s], y = drawn.laneY[letter];
-      const txt = n.kind === 'note' && fvIsMuted(fvS.ok.T.events[n.i]) ? 'X' : String(p.f), w = g.measureText(txt).width + 8;
+      const txt = n.kind === 'note' && fvIsMuted(T.events[n.i]) ? 'X' : String(p.f), w = g.measureText(txt).width + 8;
       g.fillStyle = FV_STAGE.bg; g.fillRect(x - w / 2, y - 11, w, 22);
       g.fillStyle = on ? FV_STAGE.dot : FV_STAGE.text;
       g.fillText(txt, x, y + 1);
       drawn.lane.push({ i: n.i, x, y, text: txt, on });
-      if(n.kind === 'note' && fvS.ok.T.events[n.i].tech) fvDrawLeadMarks(g, fvS.ok.T, n.i, x, y, w, on, pxPerBar, drawn);
+      if(n.kind === 'note' && T.events[n.i].tech) fvDrawLeadMarks(g, T, n.i, x, y, w, on, pxPerBar, drawn);
       g.font = fvFont(22, 800);
     });
     /* WHAT'S NEXT?: a chord still ahead of the playhead is a "?" (its name would be the answer). */
@@ -1475,7 +1773,7 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
   g.restore();
   g.globalAlpha = 1;
   g.strokeStyle = FV_STAGE.dot; g.lineWidth = 2.5;
-  g.beginPath(); g.moveTo(headX, laneTop); g.lineTo(headX, laneBot); g.stroke();
+  g.beginPath(); g.moveTo(headX, laneTop); g.lineTo(headX, laneBot - 12); g.stroke();   // stops above the beat being counted
 }
 /* LEAD MARKS in the lane (LEAD TECHNIQUE; the card TAB's marks, app/cards-lead.js, in the lane's colours, gold while
    the note sounds): a bend's arrow up with its amount ("full", "½", "1½", "2"; Spanish "1" for full: tabBendLabel()),
@@ -1544,20 +1842,51 @@ function fvDrawLeadMarks(g, T, i, x, y, w, on, pxPerBar, drawn){
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if(drawn) drawn.marks.push({ i, x, y, on, kinds });
 }
-/* The chord's name, "Next: G", and what the fingers do at the change (only where the site knows the fingers of both
-   chords). Bottom left, under nothing. */
-function fvDrawChordName(g, st, chord, drawn){
+/* THE NEXT CHART (Jonathan, 2026-12-31): the next chord as a small chord chart, "Next: G" over it, on the stage's right
+   from the moment the chord before it starts (and in the lead-in or a rest before it), so a beginner has the whole chord
+   to read it; the dark discs on the neck still come in the last beat. A place no disc and no fret number uses in any
+   song. White, never gold: gold is what to play now. Strings left to right from the low E, as every chord chart on the
+   site; the finger numbers only where the neck has them; from the first fret, or, for a chord past fret 4, from its
+   lowest fret, whose number is beside it. Not in What's Next?, where it would be the answer. */
+const FV_NEXT = Object.freeze({ x: 1104, y: 338, w: 130, h: 104, left: 42, right: 20, rows: 4, panel: '#100d18', panelA: 0.55, dotR: 12, size: 19 });
+function fvDrawNext(g, st, drawn){
+  const s = fvS, N = FV_NEXT, ev = st.next >= 0 ? fvT().events[st.next] : null;
+  if(!ev || ev.kind !== 'chord' || s.game) return '';
+  const words = t('fv.next', { chord: ev.name }), down = ev.places.filter(p => p.f > 0).map(p => p.f);
+  const hi = Math.max(1, ...down), base = hi > N.rows ? Math.min(...down) : 1, rows = Math.max(N.rows, hi - base + 1);
+  const sx = N.w / 5, fy = N.h / rows, at = p => [N.x + p.s * sx, N.y + (p.f - base + 0.5) * fy], box = { x: N.x - N.left, y: N.y - 70, w: N.w + N.left + N.right, h: N.h + 84 }, r = Math.min(N.dotR, fy / 2 - 1);
+  const line = (x1, y1, x2, y2, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  g.save();
+  g.globalAlpha = N.panelA; g.fillStyle = N.panel; g.beginPath(); g.roundRect(box.x, box.y, box.w, box.h, 14); g.fill();
+  g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineCap = 'butt';
+  g.fillStyle = FV_STAGE.text; g.font = fvFont(24, 800); g.fillText(words, N.x + N.w / 2, N.y - 47, N.w + 28);
+  g.strokeStyle = FV_STAGE.text2;
+  for(let i = 0; i < 6; i++) line(N.x + i * sx, N.y, N.x + i * sx, N.y + N.h, 2);
+  for(let i = 0; i <= rows; i++) line(N.x - 1, N.y + i * fy, N.x + N.w + 1, N.y + i * fy, i === 0 && base === 1 ? 6 : 2);
+  if(base > 1){ g.font = fvFont(N.size, 700); g.textAlign = 'right'; g.fillText(String(base), N.x - 14, N.y + fy / 2); g.textAlign = 'center'; }
+  for(let si = 0; si < 6; si++){
+    const p = ev.places.find(q => q.s === si), x = N.x + si * sx;
+    if(!p){ g.strokeStyle = FV_STAGE.text2; line(x - 5, N.y - 23, x + 5, N.y - 13, 2.5); line(x + 5, N.y - 23, x - 5, N.y - 13, 2.5); }
+    else if(p.f === 0){ g.strokeStyle = FV_STAGE.text; g.lineWidth = 2.5; g.beginPath(); g.arc(x, N.y - 18, 6.5, 0, Math.PI * 2); g.stroke(); }
+    else {
+      const [dx, dy] = at(p);
+      g.fillStyle = FV_STAGE.text; g.beginPath(); g.arc(dx, dy, r, 0, Math.PI * 2); g.fill();
+      if(p.finger){ g.fillStyle = FV_STAGE.bg; g.font = fvFont(N.size, 800); g.fillText(String(p.finger), dx, dy + 1); }
+    }
+  }
+  g.restore();
+  drawn.next = { name: ev.name, words, base, rows, box,
+                 dots: ev.places.filter(p => p.f > 0).map(p => ({ s: p.s, f: p.f, finger: p.finger || null, x: at(p)[0], y: at(p)[1] })),
+                 open: ev.places.filter(p => p.f === 0).map(p => p.s), muted: ev.muted.slice() };
+  return words;
+}
+/* The chord's name and what the fingers do at the change (only where the site knows the fingers of both chords). Bottom
+   left, under nothing. */
+function fvDrawChordName(g, st, chord, drawn, next){
   const x = 48, y = 668;
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   g.font = fvFont(46, 800); g.fillStyle = FV_STAGE.dot;
   g.fillText(chord.name, x, y);
-  const w = g.measureText(chord.name).width;
-  let next = '';
-  if(st.nextName && !fvS.game){   // WHAT'S NEXT?: no "Next:" line, it would be the answer
-    next = t('fv.next', { chord: st.nextName });
-    g.font = fvFont(22, 500); g.fillStyle = FV_STAGE.text2;
-    g.fillText(next, x + w + 18, y - 2);
-  }
   drawn.label = { name: chord.name, next };
   if(st.nextName && chord.fingers && chord.nextFingers){
     const keep = [...new Set(chord.stay.map(p => p.finger).filter(Boolean))].sort((a, b) => a - b);
@@ -1582,6 +1911,7 @@ function fvDebugHook(){
       const s = fvS;
       if(!s) return null;
       return { id: s.id, open: !!s.ok, playing: s.playing, waiting: !!s.waiting, recording: !!s.recording, part: s.part, pos: s.pos, ended: s.ended, stop: s.stop, guitar: s.guitar, chords: s.chords, gpart: s.gpart,
+               loop: s.loop, build: s.build, laps: s.laps, climb: s.climb, spare: !!(s.spare && s.spare.readyState >= 3),
                slow: s.root.dataset.slow, rate: s.root.dataset.rate, src: s.src, raf: !!s.raf,
                audio: s.audio ? { paused: s.audio.paused, src: s.audio.src, rate: s.audio.playbackRate, t: s.audio.currentTime } : null,
                neck: s.neck ? { ready: s.neck.ready, count: s.neck.count, want: s.neck.want, maxFret: s.neck.maxFret } : null };

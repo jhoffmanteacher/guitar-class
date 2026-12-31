@@ -340,6 +340,9 @@ try {
     const changes = await p.ev(`fvGameChanges(fvS.ok.T, fvPartFrom(), fvPartTo()).map(i => ({ i, at: fvS.ok.T.events[i].at, name: fvS.ok.T.events[i].name, key: fvGameKeyOf(fvS.ok.T, i), beat: fvGameBeat(fvS.ok.T.events[i]) }))`);
     const keys = new Set(changes.map(c => c.key));
     check('ca-62 has chord changes to ask about', changes.length >= 3, `${changes.length} changes, ${keys.size} different`);
+    const plain = JSON.parse(await p.ev(`JSON.stringify({ sw: document.querySelectorAll('#fv-root .fv-loop, #fv-root .pc-loop-sw').length, chart: fvS.ok.T.events.filter(e => e.kind === 'chord').some(e => { fvDraw(e.at + 0.01); return !!fvS.drawn.next; }), beats: fvS.drawn.beats.length })`));
+    check('the practice shows no Loop or Build up speed switch and never the Next chart (it would be the answer)', plain.sw === 0 && plain.chart === false && plain.beats > 0, JSON.stringify(plain));
+    await p.ev('(fvDraw(fvS.pos), true)');
     await p.click('#fv-root .fv-play');
     /* Worked out here: a change is asked until it was answered right FV_GAME.learn (2) times; the first answer is wrong. */
     const hits = new Map(), learned = k => (hits.get(k) || 0) >= 2;

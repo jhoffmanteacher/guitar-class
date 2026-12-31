@@ -34,7 +34,8 @@
     return m ? decodeURIComponent(m[1]) : null;
   }
 
-  /* The button on a practice card: load the view's files, then stop the card's song and open the view on that card
+  /* The button on a practice card: load the view's files, then stop the card's song and open the view on that card, at
+     the speed and section it is on
      (files that can't load leave the song playing and say so). The card is on screen, so the view trusts it
      (fromCard), whatever the class's release settings say. A student who goes to another page while the files load
      gets no view (and keeps the song): `from` is the page the button was pressed on. */
@@ -102,6 +103,7 @@
          any other code error; the half-open view is closed first so the page behind it is not left inert. */
       .then(function () {
         if ((opts.fromCard || (opts.game && from !== undefined)) && window.location.hash !== from) return;
+        if (opts.fromCard) opts.card = fvCardState(id);   /* the speed and section the card is on, read before its song is stopped */
         if (opts.fromCard) { try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ } }
         try { fvOpen(id, opts); } catch (e) {
           try { if (typeof fvClose === 'function') fvClose(); } catch (e2) { /* already gone */ }

@@ -38,7 +38,7 @@ import { ROOT, C, ok, err, head, TALLY, SHELL_FILES, SHELL_NOT_PRECACHED, stripJ
        file asks the same before it draws a button; no screen capture.
    The browser side (real clicks, the song's clock, the eight ways out, layout at 1366x657) is
    tools/fingerview-e2e.mjs, which needs Chrome and does not run here. */
-const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any)
+const FV_DEFAULTS_PIN = '{"stop":3,"guitar":true,"travel":true,"leadInBars":1,"laneBeats":8,"part":"whole","nextBeats":1,"loop":false,"build":false}';   // 2026-12-12, Part 1: opens on Normal and "Record plays it", the dot travels, one bar of lead-in, 8 beats in the lane; Part 2: the Part picker on Whole song, the next chord's rings in the last beat (work order defaults; Jonathan may change any); 2026-12-31 ("Build 1 to 4"): Loop this part and Build up speed, off. From a song's button the speed, section and both switches are the card's (fvCardState; tools/fingerview-e2e.mjs)
 const FV_SILENCER_LINE = "if(typeof fvStop === 'function') fvStop();";
 const FV_ON_DEMAND = ['fingerview-core.js', 'fingerview-ui.js', 'fingerview.css', 'fingerview-video.js', 'fingerview-game.js'];
 const FV_BUTTON_FILE = 'app/cards-views.js';   // the song's Fretboard Animation button (fvCardButtonHtml)

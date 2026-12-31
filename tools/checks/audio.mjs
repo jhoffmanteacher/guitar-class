@@ -944,8 +944,11 @@ const SNIP_SRC_ELSEWHERE = [
     why: 'returns the round\'s path in its plan: lqTeacherOpenChanges asks lqCcLoadFor first, and sets the src only when no load is needed' },
   { file: 'live-changes.js', fn: 'lqCcPickSong', via: [['lqCcLoadFor', 'songFileNeedsLoad(src)', 'songFileLoad(']], callers: ['lqCcPickerHtml'],
     why: 'hands the path to lqCcLoadFor, which only loads it (no <audio>); its one caller is the strip\'s song button (lqCcPickerHtml\'s onclick)' },
+  { file: 'fingerview-ui.js', fn: 'fvLapNext', via: [['fvSparePark', 'songFileNeedsLoad(nx.src)', 'sp.src = nx.src'], ['fvPlay', 'songFileNeedsLoad(src)', 'audio.src = ']],
+    callers: ['fvSparePark', 'fvLapTick'],
+    why: 'returns the next round\'s path (Loop this part, Build up speed): fvSparePark asks before the spare gets it, and a round whose file is not ready starts through fvPlay, which asks (fvLapTick)' },
 ];
-const SNIP_SRC_CALLS_PIN = 16;   // snippetSrc( calls outside its own definition (2026-12-03): cards 4, snippets 3, echo 3, live-changes 2, cards-loop 1, drills-call 1; fingerview-ui 1 (2026-12-12, fvPlay asks first), fingerview-video 1 (2026-12-12, fvVideoSave asks first)
+const SNIP_SRC_CALLS_PIN = 17;   // snippetSrc( calls outside its own definition (2026-12-03): cards 4, snippets 3, echo 3, live-changes 2, cards-loop 1, drills-call 1; fingerview-ui 2 (2026-12-12, fvPlay asks first; 2026-12-31, fvLapNext, SNIP_SRC_ELSEWHERE), fingerview-video 1 (2026-12-12, fvVideoSave asks first)
 /* 1ev. THE LOOSE READ of a lyric sheet (2026-11-18, app/cards-sheet.js pcSheetAlign; the Lyrics view of a private
    song, card.sheetRead 'loose'). RUN by tools/sheet-align-test.mjs (Node, under a second): made-up layouts and
    made-up chord lines (no lyrics) through the real pcSheetAlign, rule by rule (R1 names folded, R2 the chord boxes
