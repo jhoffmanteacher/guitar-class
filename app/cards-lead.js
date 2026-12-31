@@ -8,6 +8,8 @@
      vibrato: true             the pitch wobbles
      into: 'h' | 'p' | 'slide' how this note is reached from the note before it on the same string: hammer-on,
                                pull-off, or slide; no new pick
+     mute: true                a muted note (2026-12-30): the hand touches the string and does not press. The TAB
+                               shows X where the fret number goes (renderTabSystem); it carries no other field
    renderTabSystem (app/tab.js) calls tabTechHtml() for a note that has any of them, so a TAB with none (every
    card before 2026-12-17) draws exactly as before. The marks sit in the note's own cell, absolutely placed
    (styles.css "LEAD MARKS"), so they never move a fret number off its beat. pcTabHtml (app/cards.js) adds one
@@ -15,7 +17,7 @@
    The model: the reel Jonathan sent 2026-12-16 (/mnt/project-files/solo-animation-reference/). The ideas,
    in the site's own TAB style. Work order: /mnt/project-files/playalong-builder/WORK-ORDER-solos.md (S1). */
 
-const TAB_TECH_FIELDS = ['bend', 'release', 'prebend', 'vibrato', 'into'];
+const TAB_TECH_FIELDS = ['bend', 'release', 'prebend', 'vibrato', 'into', 'mute'];
 
 function tabHasTech(n){
   return !!n && !n.rest && !Array.isArray(n.frets) && TAB_TECH_FIELDS.some(k => n[k] !== undefined);
@@ -72,7 +74,7 @@ function tabTechHtml(n, prev, prevSpan, prevInRow, next){
 
 /* Which marks a list of notes uses, for the legend. */
 function tabTechUsed(notes){
-  const u = { bend: new Set(), release: false, vibrato: false, h: false, p: false, slide: false };
+  const u = { bend: new Set(), release: false, vibrato: false, h: false, p: false, slide: false, mute: false };
   (notes || []).forEach(n => {
     if(!tabHasTech(n)) return;
     if(n.bend) u.bend.add(n.bend);
@@ -81,6 +83,7 @@ function tabTechUsed(notes){
     if(n.into === 'h') u.h = true;
     if(n.into === 'p') u.p = true;
     if(n.into === 'slide') u.slide = true;
+    if(n.mute) u.mute = true;
   });
   return u;
 }
@@ -100,6 +103,7 @@ function pcLeadLegendHtml(L){
   if(u.h) parts.push(t('tab.legendHammer'));
   if(u.p) parts.push(t('tab.legendPull'));
   if(u.slide) parts.push(t('tab.legendSlide'));
+  if(u.mute) parts.push(t('tab.legendMute'));
   return parts.length ? `<p class="pc-tech-legend">${parts.map(p => `<span>${escHtml(p)}</span>`).join('')}</p>` : '';
 }
 

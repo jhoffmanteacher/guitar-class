@@ -1218,6 +1218,7 @@
     'tab.playTab':           { en: 'Play tab', es: 'Tocar el tab' },
     'tab.playTabTitle':      { en: 'Play this tab', es: 'Tocar este tab' },
     'tab.playNote':          { en: 'Play {note}', es: 'Tocar {note}' },
+    'tab.playMute':          { en: 'Play the muted note', es: 'Tocar la nota apagada' },
     // A rest on a chord grid (card.chordGrid): a word where the chord names go, so a silent bar does not read as a held chord.
     'tab.restStop':          { en: 'Stop', es: 'Para' },
     'tab.playFinger':        { en: 'Finger {n} · play {note}', es: 'Dedo {n} · tocar {note}' },
@@ -1230,6 +1231,7 @@
     'tab.legendHammer':      { en: 'h Hammer-on: press the next note down hard, no pick.', es: 'h Hammer-on: presiona fuerte la siguiente nota, sin púa.' },
     'tab.legendPull':        { en: 'p Pull-off: flick your finger off the string, no pick.', es: 'p Pull-off: suelta el dedo con un tirón, sin púa.' },
     'tab.legendSlide':       { en: '/ Slide: keep pressing and slide to the next number, no pick.', es: '/ Slide: sigue presionando y desliza hasta el siguiente número, sin púa.' },
+    'tab.legendMute':        { en: "X Muted note: touch the string, don't press.", es: 'X Nota apagada: toca la cuerda sin presionar.' },
     'tab.defaultTitle':      { en: 'Tab', es: 'Tab' },
     // A drawn strum pattern (a class-activity step's `strum` field — buildStrum() in app.js).
     'strum.label':           { en: 'Strum', es: 'Rasgueo' },
@@ -3646,6 +3648,9 @@
     'fv.next':               { en: 'Next: {chord}', es: 'Sigue: {chord}' },
     'fv.legend.fingers':     { en: 'The number in a dot is the finger to use.', es: 'El número en un punto es el dedo que usas.' },
     'fv.legend.x':           { en: "X is a string you don't play.", es: 'X es una cuerda que no tocas.' },
+    'fv.legend.mute':        { en: "X on a dot is a muted note: touch the string, don't press.", es: 'X en un punto es una nota apagada: toca la cuerda sin presionar.' },
+    'fv.nowMute':            { en: '{string} string, muted', es: 'cuerda {string}, apagada' },
+    'fv.open':               { en: 'Open', es: 'Al aire' },   // at the nut, in the row of fret numbers (Jonathan, 2026-12-30)
     'fv.legend.rings':       { en: 'The dark dots show the next chord.', es: 'Los puntos oscuros muestran el acorde siguiente.' },
     /* At a chord change, under the chord's name on the stage (only where the site knows both chords' fingers). */
     'fv.stay.one':           { en: 'Finger {n} stays down.', es: 'El dedo {n} se queda en su lugar.' },

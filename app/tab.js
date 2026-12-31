@@ -155,10 +155,11 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed, before){
         fret = n.fret;
       }
       if (fret !== undefined) {
-        /* A lead note's technique marks (LEAD MARKS, app/cards-lead.js): only a note that carries one gets any. */
+        /* A lead note's technique marks (LEAD MARKS, app/cards-lead.js): only a note that carries one gets any.
+           A muted single note (mute: true) shows X where its fret number goes. */
         const tech = typeof tabHasTech === 'function' && tabHasTech(n)
           ? tabTechHtml(n, ci ? chunk[ci - 1] : (before || null), ci ? spanOf(ci - 1) : 1, ci > 0, chunk[ci + 1] || null) : '';
-        cells.push(`<div class="tab-cell${tech ? ' has-tech' : ''}" data-seq="${off + ci}"><span class="tab-fret">${escHtml(String(fret))}</span>${tech}</div>`);
+        cells.push(`<div class="tab-cell${tech ? ' has-tech' : ''}" data-seq="${off + ci}"><span class="tab-fret">${escHtml(n.mute === true && !Array.isArray(n.frets) ? 'X' : String(fret))}</span>${tech}</div>`);
       } else {
         cells.push(`<div class="tab-cell" data-seq="${off + ci}"></div>`);
       }
@@ -187,11 +188,13 @@ function renderTabSystem(chunk, off, cols, hideNames, counts, timed, before){
        and its tooltip still names the note; `note` stays in the data for the
        Coach card. No speaker glyph inside a circle — it would stretch it on
        hover; the tooltip and the hover ring are the affordance there. */
-    const hasFinger = n.finger != null;
+    /* A muted single note (LEAD MARKS, mute: true) has no pitch to name: X under the staff, as on the line. */
+    const isMute = n.mute === true && !Array.isArray(n.frets);
+    const hasFinger = n.finger != null && !isMute;
     const label = hasFinger
       ? `<span class="tab-finger">${escHtml(String(n.finger))}</span>`
-      : `${escHtml(n.note)}<span class="tab-spkr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg></span>`;
-    const tip = hasFinger ? t('tab.playFinger',{n:n.finger, note:n.note}) : t('tab.playNote',{note:n.note});
+      : `${escHtml(isMute ? 'X' : n.note)}<span class="tab-spkr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg></span>`;
+    const tip = isMute ? t('tab.playMute') : hasFinger ? t('tab.playFinger',{n:n.finger, note:n.note}) : t('tab.playNote',{note:n.note});
     /* A lead note's technique rides on the button, so a tap sounds the bend (LEAD SOUNDS, app/audio-ui.js). */
     const techAttr = typeof tabTechData === 'function' && tabHasTech(n) ? ` data-tech="${escAttr(JSON.stringify(tabTechData(n, ci ? chunk[ci - 1] : (before || null))))}"` : '';
     noteBtns.push(`<button type="button" class="tab-note-btn${hasFinger ? ' has-finger' : ''}" data-seq="${off + ci}" data-midis="${midisAttr}"${techAttr} onclick="playBeat(this)" title="${escAttr(tip)}" aria-label="${escAttr(tip)}">${label}</button>`);

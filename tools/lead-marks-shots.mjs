@@ -88,6 +88,15 @@ async function main(){
   const legHalf = cardHtml('en', [{ label: 'x', notes: [N('G', 14, 4, { vibrato: true })], rows: [1] }]);
   say(legendOf(legHalf).match(/<span>/g).length === 1 && /Vibrato/.test(legendOf(legHalf)), 'a part with only vibrato: legend names only vibrato');
 
+  /* A muted note (mute: true, 2026-12-30): X where its fret number goes, one legend line, the X on its button's data. */
+  const mutedCard = cardHtml('en', [{ label: 'Muted', notes: [N('D', 5, 1), N('D', 5, 1, { mute: true }), N('D', 5, 1, { mute: true }), N('D', 7, 1)], rows: [4] }]);
+  const mutedEs = cardHtml('es', [{ label: 'Muted', notes: [N('D', 5, 1), N('D', 5, 1, { mute: true })], rows: [2] }]);
+  const xs = (mutedCard.match(/<span class="tab-fret">X<\/span>/g) || []).length, fives = (mutedCard.match(/<span class="tab-fret">5<\/span>/g) || []).length;
+  say(xs === 2 && fives === 1, `muted notes draw X where the fret number goes: ${xs} of 2 (and the fretted 5 still reads 5: ${fives} of 1)`);
+  say((legendOf(mutedCard).match(/<span>/g) || []).length === 1 && /Muted note/.test(legendOf(mutedCard)) && /Nota apagada/.test(legendOf(mutedEs)), 'a part with only muted notes: the legend names only the muted note, in both languages');
+  say((mutedCard.match(/data-tech="\{&quot;mute&quot;:true\}"/g) || []).length === 2, 'a tap on a muted note sounds it muted (its button carries mute)');
+  html.muted = mutedCard;
+
   /* A tap on a lead note sounds its technique (LEAD SOUNDS, app/audio-ui.js): its button carries data-tech. */
   const techNotes = SECTIONS.reduce((x, S) => x + S.notes.filter(n => !n.rest && ['bend', 'release', 'prebend', 'vibrato', 'into'].some(k => k in n)).length, 0);
   const techAttrs = [...html.en.matchAll(/data-tech="([^"]*)"/g)].map(m => JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')));
@@ -107,7 +116,7 @@ async function main(){
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   try {
-    for (const [k, scheme] of [['en', 'light'], ['es', 'light'], ['en', 'dark'], ['fastEn', 'light'], ...(html.mbLead ? [['mbLead', 'light']] : [])]) {
+    for (const [k, scheme] of [['en', 'light'], ['es', 'light'], ['en', 'dark'], ['fastEn', 'light'], ['muted', 'light'], ...(html.mbLead ? [['mbLead', 'light']] : [])]) {
       const ctx = await browser.newContext({ viewport: { width: 1366, height: 657 }, deviceScaleFactor: SHOTS ? 2 : 1, colorScheme: scheme });
       const wall = await wallPlaywright(ctx, 'lead-marks-shots');
       const page = await ctx.newPage();
@@ -125,8 +134,8 @@ async function main(){
         const legend = document.querySelector('.pc-tech-legend');
         return { bad, marks: marks.length, frets: frets.length, kinds, legendH: legend ? Math.round(box(legend).height) : 0, wide: document.documentElement.scrollWidth <= document.documentElement.clientWidth };
       });
-      const want = k === 'fastEn' ? ['tab-tech-bend', 'tab-tech-arc'] : k === 'mbLead' ? ['tab-tech-bend', 'tab-tech-release', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'] : ['tab-tech-bend', 'tab-tech-release', 'tab-tech-hold', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'];
-      say(want.every(c => m.kinds[c] > 0), `${k}/${scheme}: drawn ${want.map(c => c.replace('tab-tech-', '') + ' ' + (m.kinds[c] || 0)).join(', ')}`);
+      const want = k === 'muted' ? [] : k === 'fastEn' ? ['tab-tech-bend', 'tab-tech-arc'] : k === 'mbLead' ? ['tab-tech-bend', 'tab-tech-release', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'] : ['tab-tech-bend', 'tab-tech-release', 'tab-tech-hold', 'tab-tech-vib', 'tab-tech-arc', 'tab-tech-slide'];
+      say(want.every(c => m.kinds[c] > 0) && (k !== 'muted' || m.marks === 0), `${k}/${scheme}: drawn ${k === 'muted' ? 'no mark beside an X' : ''}${want.map(c => c.replace('tab-tech-', '') + ' ' + (m.kinds[c] || 0)).join(', ')}`);
       say(m.bad === 0, `${k}/${scheme}: marks over a fret number: ${m.bad} of ${m.marks} marks (${m.frets} fret numbers)`);
       say(m.wide, `${k}/${scheme}: no sideways scroll`);
       if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `lead-marks-${k}-${scheme}-1366.png`), fullPage: true }); }

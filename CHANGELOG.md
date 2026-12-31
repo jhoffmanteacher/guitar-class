@@ -8,6 +8,12 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2026-12-30 — Fretboard Animator: "Open" at the nut
+
+- In the **Fretboard Animator**, the row of fret numbers now starts with the word **Open** (**Al aire**) at the nut. It
+  turns gold when you play an open string, the way a fret number does.
+- A TAB can now show an **X** for a muted note inside a riff (touch the string, don't press). No song uses one yet.
+
 ## 2026-12-30 — "Next up" says "Pick a song"
 
 - The song box in "Next up" now says "Pick a song" and opens the Songs page. It no longer names a song you started before.

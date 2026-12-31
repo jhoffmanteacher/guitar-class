@@ -539,7 +539,7 @@ function fvSound(ev){
      (LEAD SOUNDS, app/audio-ui.js), its length and beat at the current speed. */
   if(ev.kind === 'note' && ev.tech && typeof playNoteShaped === 'function'){
     const spb = fvSecPerBarAt(ev.at), tc = ev.tech, shape = {};
-    ['bend', 'release', 'prebend', 'vibrato', 'into'].forEach(k => { if(tc[k] !== undefined) shape[k] = tc[k]; });
+    ['bend', 'release', 'prebend', 'vibrato', 'into', 'mute'].forEach(k => { if(tc[k] !== undefined) shape[k] = tc[k]; });
     if(tc.from) shape.from = tc.from.midi;
     playNoteShaped(ev.midi[0], shape, null, 0, ev.len * spb, pcRate(fvS.root), spb / (ev.bpb > 0 ? ev.bpb : fvS.ok.T.bpb));   // the event's own meter (METER CHANGES)
     return;
@@ -604,6 +604,7 @@ function fvRender(){
   if(chords.some(e => e.fingers)) legendKeys.push('fv.legend.fingers');
   if(hasOpen) legendKeys.push('fv.legend.open');
   if(chords.some(e => e.muted.length)) legendKeys.push('fv.legend.x');
+  if(notes.some(e => e.tech && e.tech.mute)) legendKeys.push('fv.legend.mute');
   if(notes.length > 1) legendKeys.push('fv.legend.ring');
   if(T.changes > 0 && chords.length) legendKeys.push('fv.legend.rings');
   const legend = legendKeys.map(k => `<li>${fvEsc(t(k))}</li>`).join('');
@@ -730,6 +731,7 @@ function fvNowText(st){
   if(!st || st.cur < 0) return '';
   const ev = fvS.ok.T.events[st.cur], p = ev.places[0];
   if(ev.kind === 'chord') return ev.name;
+  if(fvIsMuted(ev)) return t('fv.nowMute', { string: fvStringName(p.s) });
   return p.f === 0 ? t('games.wait.stringOpen', { string: fvStringName(p.s) }) : t('games.wait.stringFret', { string: fvStringName(p.s), fret: p.f });
 }
 
@@ -1089,9 +1091,9 @@ function fvDraw(bars){
   g.globalAlpha = 1;
   g.drawImage(fvNeckLayer(c), 0, 0);
 
-  /* Fret numbers along the far edge: the frets played now gold, the rest dim. */
-  const lit = {};
-  if(curEv) curEv.places.forEach(p => { if(p.f > 0) lit[p.f] = true; });
+  /* Fret numbers along the far edge: the frets played now gold, the rest dim. A muted note lights none. */
+  const lit = {}, mutedNow = fvIsMuted(curEv);
+  if(curEv && !mutedNow) curEv.places.forEach(p => { if(p.f > 0) lit[p.f] = true; });
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for(let i = 1; i <= nk.lastFret && fvFX(i) < nk.xEnd; i++){
     const xm = (fvFX(i) + fvFX(i - 1)) / 2, q = fvP(c, xm, fvEdge(xm, 1) + 0.42, 0.25);
@@ -1163,7 +1165,7 @@ function fvDraw(bars){
     /* A bent note's disc sits pushed across the strings; leaving it, it glides from there. */
     const y = lead ? (lifted ? fvLerp(A.y + bendY(A.x), B.y, k) : fvLerp(A.y, B.y, k) + bendY(x)) : fvLerp(A.y, B.y, k);
     discs.push({ x, y, lift: litLeaves ? hk * 0.9 : lifted ? Math.sin(Math.PI * k) : 0, a: litLeaves ? 1 - hk : 1,
-                 finger: lifted ? null : d.to.finger,
+                 finger: lifted ? null : mutedNow ? 'X' : d.to.finger, dim: mutedNow && !lifted,
                  open: !lifted && d.to.f === 0, s: d.to.s, from: lifted ? (lead ? { x: A.x, y: A.y + bendY(A.x) } : A) : d.slide && k < 1 ? A : null, flat: !!d.slide, to: B, k, tag: 'note', f: d.to.f });
   }
   if(chord){
@@ -1249,7 +1251,7 @@ function fvDraw(bars){
       g.globalAlpha = d.a; g.drawImage(glow, q[0] - rr, q[1] - rr, rr * 2, rr * 2); g.globalAlpha = 1;
     }
     if(d.stay) fvOnBoard(g, c, d.x, d.y, z, () => { g.strokeStyle = FV_STAGE.stay; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, R * 100 + 9, 0, Math.PI * 2); g.stroke(); });
-    fvDisc(g, c, d.x, d.y, z, R, press > 0.5 ? FV_STAGE.dot : FV_STAGE.dotLift, FV_STAGE.dotEdge, d.finger, FV_STAGE.ink, d.a * fvLerp(0.8, 1, press));
+    fvDisc(g, c, d.x, d.y, z, R, d.finger === 'X' ? FV_MUTE_DOT : press > 0.5 ? FV_STAGE.dot : FV_STAGE.dotLift, FV_STAGE.dotEdge, d.finger, FV_STAGE.ink, d.a * fvLerp(0.8, 1, press));
   });
 
   /* What the tools read back. */
@@ -1284,6 +1286,22 @@ function fvDraw(bars){
   }
 
   fvDrawLane(g, st, drawn, headX, pxPerBar);
+  /* "Open" at the nut, in the row of fret numbers (Jonathan, 2026-12-30): gold while an open string is played. Drawn
+     while the nut is in the picture, after the TAB's band (the band fades out over the top of the neck, and with the
+     close camera the nut sits just under the TAB's last line). */
+  {
+    const openLit = !!(curEv && !mutedNow && curEv.places.some(p => p.f === 0));
+    const q = fvP(c, -0.5, fvEdge(-0.5, 1) + 0.42, 0.25), label = t('fv.open');
+    g.font = fvFont(Math.max(17, q[2] * 0.3), 800);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const half = g.measureText(label).width / 2;
+    if(!(q[1] - 14 < FV_LANE.top + 5 * FV_LANE.gap + 22 || q[0] - half < 6 || q[0] + half > W - 6 || q[1] > H - 10)){
+      g.globalAlpha = 1;
+      g.fillStyle = openLit ? FV_STAGE.dot : FV_STAGE.text3;
+      g.fillText(label, q[0], q[1]);
+      drawn.open = { x: q[0], y: q[1], lit: openLit, text: label, half };
+    }
+  }
   if(chord) fvDrawChordName(g, st, chord, drawn);
   g.restore();
   s.drawn = drawn;
@@ -1341,6 +1359,8 @@ function fvDrawStrings(g, c, ev, sinceSec, moving, drawn, bent){
       const dt = sinceSec - (ev.kind === 'chord' ? si * 0.018 : 0);
       if(dt >= 0){ glow = Math.exp(-dt / 0.6); amp = FV_SHAKE.amp * Math.exp(-dt / FV_SHAKE.decaySec); }
       from = pl.f > 0 ? fvFX(pl.f) : 0;
+      /* A muted note: a quick glint, no shake (nothing rings). */
+      if(fvIsMuted(ev)){ glow = dt >= 0 ? Math.exp(-dt / 0.1) : 0; amp = 0; }
     }
     const hot = Math.min(1, glow * 4.2);
     const shake = moving && !s.reduce && amp > 0.001;
@@ -1397,6 +1417,10 @@ function fvStreak(g, c, sk){
   g.restore();
   return true;
 }
+/* A MUTED note (mute: true on the card note, 2026-12-30): X in the TAB lane where its fret number goes, an X in its
+   disc on the neck, no glow, no fret number lit, and no string shake: the hand touches the string and does not press. */
+const FV_MUTE_DOT = '#cfc9de';   // a muted note's disc: pale, never the gold of a pressed note
+function fvIsMuted(ev){ return !!(ev && ev.kind === 'note' && ev.tech && ev.tech.mute); }
 /* The TAB at the top: the numbers slide right to left through the gold playhead and turn gold on it when HEARD;
    passed ones dim; the chords' names above their columns. */
 function fvDrawLane(g, st, drawn, headX, pxPerBar){
@@ -1423,7 +1447,7 @@ function fvDrawLane(g, st, drawn, headX, pxPerBar){
     g.font = fvFont(22, 800);
     n.places.forEach(p => {
       const letter = FV_CORE.LANE_ORDER[5 - p.s], y = drawn.laneY[letter];
-      const txt = String(p.f), w = g.measureText(txt).width + 8;
+      const txt = n.kind === 'note' && fvIsMuted(fvS.ok.T.events[n.i]) ? 'X' : String(p.f), w = g.measureText(txt).width + 8;
       g.fillStyle = FV_STAGE.bg; g.fillRect(x - w / 2, y - 11, w, 22);
       g.fillStyle = on ? FV_STAGE.dot : FV_STAGE.text;
       g.fillText(txt, x, y + 1);

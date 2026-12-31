@@ -218,6 +218,8 @@
   function techOf(n) {
     if (!n) return null;
     var t = { midi: Number(n.midi) }, any = false;
+    /* A muted note (the X on a TAB) carries nothing else. */
+    if (n.mute === true) return { midi: Number(n.midi), mute: true };
     if (BENDS.indexOf(n.bend) >= 0) { t.bend = n.bend; any = true; if (n.release === true) t.release = true; if (n.prebend === true) t.prebend = true; }
     if (n.vibrato === true) { t.vibrato = true; any = true; }
     if (n.into === 'h' || n.into === 'p' || n.into === 'slide') { t.into = n.into; any = true; }

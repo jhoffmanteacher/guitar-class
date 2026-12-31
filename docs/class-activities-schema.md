@@ -449,6 +449,10 @@ numbered check ticked). Shape
                                         //     it is a single note on the same
                                         //     string, no rest between (h: higher
                                         //     fret, p: lower, slide: another)
+                                        //   mute: true  a muted note: X on the
+                                        //     TAB where the fret number goes;
+                                        //     no other technique with it, and
+                                        //     no `into` on the note after it
                                         // e.g. { string: 'G', fret: 14, note:
                                         // 'A', midi: 69, beats: 2, bend: 1,
                                         // vibrato: true }. beats may be a

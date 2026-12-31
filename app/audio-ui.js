@@ -933,11 +933,22 @@ function leadPitchPlan(shape, dur, rate, beatSec){
   }
   return { pts, vibFrom: shape.vibrato ? arrive * B : -1, legato: shape.into === 'h' || shape.into === 'p' || shape.into === 'slide', beatSec: B, lenBeats: len };
 }
+const LEAD_MUTE_SEC = 0.07, LEAD_MUTE_GAIN = 0.8;
 /* playNote with a technique. shape = { midi, bend?, release?, prebend?, vibrato?, into?, from? (the midi before,
    for a slide) }. dur = how long the note lasts (seconds at this speed; left out, LEAD_NOTE_SEC); beatSec = seconds a
    beat at this speed (left out, LEAD_BEAT_SEC / rate). */
 function playNoteShaped(midi, shape, gain, when, dur, rate, beatSec){
   const ctx = getAudioCtx();
+  /* A MUTED note (mute: true, the X on a TAB): the pick's click and nothing ringing after it. The picked note,
+     quieter, faded out inside LEAD_MUTE_SEC. */
+  if(shape && shape.mute){
+    const v = playNote(midi, (gain == null ? PLUCK_VOICE_GAIN : gain) * LEAD_MUTE_GAIN, when || ctx.currentTime);
+    const at = when || ctx.currentTime;
+    v.gain.gain.setValueAtTime(v.gain.gain.value, at);
+    v.gain.gain.exponentialRampToValueAtTime(0.0001, at + LEAD_MUTE_SEC);
+    try { v.src.stop(at + LEAD_MUTE_SEC + 0.02); } catch (e) {}
+    return v;
+  }
   const plan = leadPitchPlan(Object.assign({}, shape, { midi }), dur, rate, beatSec);
   const start = when || ctx.currentTime;
   let src, g;
