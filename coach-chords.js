@@ -629,8 +629,8 @@ function ccRenderSetup(msg){
        </div>
        ${coachFootHtml()}`;
   /* Change Up's setup is wide (the three loop lists side by side, settings left,
-     the chosen loop's charts right: styles.css .cc-open-setup); its count-in,
-     play and done screens keep the 560px column, so ccStart takes the class off. */
+     the chosen loop's charts right: styles.css .cc-open-setup); its count-in
+     and play screens are wide in their own way (.cc-open-play); only the done screen keeps the 560px column. */
   body.classList.toggle('cc-open-setup', !power);
   body.classList.remove('cc-open-play');
   if (foldWasOpen){ const fd = body.querySelector('.coach-mic-fold'); if (fd) fd.open = true; }

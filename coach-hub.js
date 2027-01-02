@@ -399,6 +399,8 @@ function gamesStopMic(keepPanel, keepGame){
      Until then no game can be running, so there is nothing more to stop; without this line the Tuner or Record
      pressed in that gap called ccStop() before its file had arrived. */
   if (typeof bcStop !== 'function') return;
+  /* Open Chord Check's own screen comes back with the charts switch and the picked order as the student left them. */
+  const ccKept = keepGame && gamesNow === 'cc' && cc && cc.mode === 'open' ? { own: cc.own, hideCharts: cc.hideCharts } : null;
   fretStop();
   ccStop();
   cbStop();
@@ -432,7 +434,10 @@ function gamesStopMic(keepPanel, keepGame){
   if (!keepPanel && screen && !screen.hasAttribute('hidden') && p &&
       GAMES_META.some(g => g.body && document.getElementById(g.body))){
     const g = keepGame && GAMES_META.find(x => x.key === gamesNow);
-    if (g && g.setup && g.key !== 'fret') gamesDraw(g, p);
+    if (g && g.setup && g.key !== 'fret'){
+      gamesDraw(g, p);
+      if (ccKept && cc && cc.mode === 'open'){ Object.assign(cc, ccKept); ccRenderSetup(); }
+    }
     else gamesRenderHub(p);
   }
 }

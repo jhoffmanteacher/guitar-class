@@ -103,6 +103,7 @@
          any other code error; the half-open view is closed first so the page behind it is not left inert. */
       .then(function () {
         if ((opts.fromCard || (opts.game && from !== undefined)) && window.location.hash !== from) return;
+        if (opts.game && window.coachMicLive) return;   /* "Again" was pressed while the files loaded: a round is listening, so the view must not cover it */
         if (opts.fromCard) opts.card = fvCardState(id);   /* the speed and section the card is on, read before its song is stopped */
         if (opts.fromCard) { try { if (typeof stopAllDemoAudio === 'function') stopAllDemoAudio(); } catch (e) { /* nothing playing */ } }
         try { fvOpen(id, opts); } catch (e) {

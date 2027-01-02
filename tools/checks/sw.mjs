@@ -329,6 +329,16 @@ function checkTuningSim() {
   catch { err('tuning-sim.html is missing'); TALLY.problems++; return; }
   const code = src.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1');
   let bad = 0;
+  /* Its colours are copies of styles.css's (light, then dark): every token both :root blocks set must be equal. */
+  const roots = s => [...s.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/:root\s*\{([^}]*)\}/g)].map(x => Object.fromEntries([...x[1].matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)].map(y => [y[1], y[2].replace(/\s+/g, '').toLowerCase()])));
+  const mine = roots(src), site = roots(readFileSync(join(ROOT, 'styles.css'), 'utf8'));
+  let shared = 0;
+  ['light', 'dark'].forEach((scheme, i) => Object.entries(mine[i] || {}).forEach(([k, v]) => {
+    if (!site[i] || !(k in site[i]) || !/color|#|rgba?\(/.test(v)) return;
+    shared++;
+    if (site[i][k] !== v) { err(`tuning-sim.html ${scheme} ${k} is ${v}, styles.css has ${site[i][k]}: the simulator's colours are copies, change both`); TALLY.problems++; bad++; }
+  }));
+  if (shared < 36) { err(`1cp compared only ${shared} colours of tuning-sim.html with styles.css (at least 36): a :root block moved`); TALLY.problems++; bad++; }
   const m = code.match(/const DEFAULTS = \{([^}]*)\};/);
   const want = 'soundOn: true';   // 2026-11-09: no naming step, so no string-names defaults
   if (!m || m[1].trim().replace(/\s+/g, ' ') !== want) { err(`tuning-sim.html DEFAULTS must be { ${want} } (found: ${m ? m[1].trim() : 'nothing'})`); TALLY.problems++; bad++; }

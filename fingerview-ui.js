@@ -690,7 +690,7 @@ function fvLapTick(){
   if(!same){                               // the next speed is another file and it is not ready: start it at the section
     fvStop();
     fvLapDone(nx);
-    s.pos = s.loopT.from;
+    s.pos = s.loopT.from - (songFileNeedsLoad(nx.src) ? fvLeadInBars() : 0);   // it has to download first: a silence, so a lead-in as on any Play
     fvPlay();
     return false;
   }
@@ -738,7 +738,7 @@ function fvCardState(id){
   const first = !sec && (!loop || root.dataset.release === '1'), over = !loop && !!line && line.textContent === t('ca.cardSongEnd');
   const part = first || over ? null : sec;
   return { stop: range ? Number(range.value) : two && two.getAttribute('aria-checked') === 'false' ? 1 : 3,
-           part, loop: part != null && loop, build: part != null && loop && root.dataset.build === '1' };
+           part, loop: part != null && loop, build: part != null && loop && root.dataset.build === '1' && root.dataset.hold !== '1' };   // Stay at this speed: a plain loop at the card's speed
 }
 /* Back one / Next one: pause, move to that note's or chord's start, show it, sound it once through playNote().
    A chord is the card's own notes (its midi list), strummed from the lowest string up as strumChord() does. In a part
@@ -1491,10 +1491,11 @@ function fvDraw(pos){
 
   /* Open strings played: a gold ring at the nut. Strings not played in a chord: a small dim X there. */
   const ringIn = Math.min(1, Math.max(0, sinceSec) / 0.12);
-  const openNow = chord ? chord.open : (st.dot && st.dot.k === 1 && st.dot.to.f === 0 ? [st.dot.to.s] : []);
-  openNow.concat(chord ? chord.muted : []).forEach(si => { fvNutPlate(g, c, si, 1); drawn.nut.push(si); });
+  const openDot = !chord && st.dot && st.dot.k === 1 && st.dot.to.f === 0 ? [st.dot.to.s] : [];
+  const openNow = chord ? chord.open : mutedNow ? [] : openDot, xNow = chord ? chord.muted : mutedNow ? openDot : [];   // a muted note on an open string: the X, never "play it open"
+  openNow.concat(xNow).forEach(si => { fvNutPlate(g, c, si, 1); drawn.nut.push(si); });
   openNow.forEach(si => fvNutRing(g, c, si, FV_STAGE.dot, moving ? ringIn : 1));
-  if(chord) chord.muted.forEach(si => fvNutX(g, c, si));
+  xNow.forEach(si => fvNutX(g, c, si));
 
   /* The discs, far side first. */
   const pulse = moving && !s.reduce && sinceSec >= 0 && sinceSec < FV_PULSE_SEC ? 1 - sinceSec / FV_PULSE_SEC : 0;

@@ -312,6 +312,11 @@ try {
     await p.until(`!document.getElementById('fv-root') && !!document.querySelector('#cc-body .cc-startbar')`, 5000);
     const k1 = await p.ev(`({ chords: ccPickChords(ccProgs()[cc.progIdx]).join(), rate: cc.rateIdx, sw: document.querySelector('#cc-body .cc-show-sw').getAttribute('aria-checked'), lists: [...document.querySelectorAll('#cc-body .cc-own-sel')].map(x => x.value).join(), inert: !!document.querySelector('#games-screen[inert]') })`);
     check('"Check it with the mic", in Start\'s colour once every round is played: the view closes and the check opens on C and Em, one bar each, its charts hidden too', lit.check !== lit.play && k1.chords === 'C,Em' && k1.rate === 0 && k1.sw === 'false' && k1.lists === 'C,Em' && !k1.inert, JSON.stringify({ lit, k1 }));
+    const tuned = await p.ev(`(() => { gamesStopMic(false, true); return { chords: ccPickChords(ccProgs()[cc.progIdx]).join(), hide: cc.hideCharts, sw: document.querySelector('#cc-body .cc-show-sw').getAttribute('aria-checked') }; })()`);
+    check('the Tuner opened beside the check ("tune first"): its screen comes back with the same order and the charts still hidden', tuned.chords === 'C,Em' && tuned.hide === true && tuned.sw === 'false', JSON.stringify(tuned));
+    await p.ev(`window.coachMicLive = true; fvnPractice('C', 'Em')`); await sleep(600);
+    const over = await p.ev(`!!document.querySelector('#fv-root')`); await p.ev('window.coachMicLive = false');
+    check('the practice never opens over a round that is listening', over === false);
     await p.ev(`(() => { cc.phase = 'done'; cc.bpc = 4; cc.chords = ['C', 'Em']; cc.unreached = 0; cc.changes = [0, 1, 2, 3, 4, 5, 6].map(i => ({ from: i % 2 ? 'Em' : 'C', to: i % 2 ? 'C' : 'Em', result: i % 2 && i < 5 ? 'off' : 'ok' })); ccRenderDone(); return true; })()`);
     await p.click('#cc-body .cc-practice');
     const up2 = await p.until(`!!document.getElementById('fv-root') && typeof fvS !== 'undefined' && !!fvS && !!fvS.drill && !!fvS.neck`, 25000);

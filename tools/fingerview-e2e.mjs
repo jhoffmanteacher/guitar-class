@@ -888,6 +888,14 @@ try {
     await press(`${CARD} [data-loop-sw="build"]`);
     r = await toView();
     check('…with Build up speed on the card: the view starts the climb at the slowest speed', r.part === 2 && r.loop && r.build && r.stop === 0 && r.round === 'Round 1 of 2 at Slowest', JSON.stringify(r));
+    await back();
+    await press(`${CARD} [data-loop-sw="hold"]`);
+    await q.ev(`(() => { const x = document.querySelector('${CARD} .pc-speed-range'); x.value = '2'; })()`);
+    r = await toView();
+    check('…with Stay at this speed on the card too: the view loops at the card\'s own speed, no climb', r.part === 2 && r.loop && !r.build && r.stop === 2 && r.sws === 'true,false', JSON.stringify(r));
+    await back();
+    await press(`${CARD} [data-loop-sw="hold"]`);
+    r = await toView();
 
     /* The climb: two rounds a speed up to Normal, never a silent or a doubled moment left behind. `ready`: the second
        element has its file (the made-up element never says so itself). */
@@ -903,6 +911,12 @@ try {
     await q.stop(1);
     r = await S();
     check('a speed picked by hand turns Build up speed off and leaves the loop on', !r.build && r.loop && r.stop === 1 && r.round === '', JSON.stringify(r));
+    /* The next round's file is another one: at once from the section's start when it is here, after a lead-in bar when it has to download. */
+    const playing = async () => { if (!(await S()).playing) await q.click('.fv-play'); await q.ev('window.__fvFake.frame()'); };
+    const swap = (needs) => q.ev(`(() => { const keep = [songFileNeedsLoad, twinSrcIs, fvPlay, fvSpareReady]; songFileNeedsLoad = () => ${needs}; twinSrcIs = () => false; fvSpareReady = () => false; fvPlay = () => {};
+      try { fvS.audio.currentTime = fvTimeAt(fvPartTo()); fvLapTick(); return fvS.pos - fvPartFrom(); } catch (e) { return String(e); } finally { [songFileNeedsLoad, twinSrcIs, fvPlay, fvSpareReady] = keep; } })()`);
+    await playing(); const there = await swap(false); await playing(); const away = await swap(true);
+    check('a round on another file starts on the section when the file is here, one lead-in bar before it when it must download', there === 0 && away === -1, `${there}, ${away}`);
 
     /* The second element not ready in time: the first one goes back to the section's start itself. */
     if (!(await S()).playing) await q.click('.fv-play');

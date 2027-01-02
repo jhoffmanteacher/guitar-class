@@ -8,6 +8,14 @@ see `WORKFLOW.md` and the git commit log.
 Older entries (before 2026-12-01): `docs/changelog-archive.md`. When this file passes about 40 KB, move its oldest
 month to the top of that file, so a session adding an entry here reads a short file.
 
+## 2027-01-01 — Small fixes from the Friday check
+
+- **Next up** with three boxes: you can read the review skill now. Before, its name was cut off after a few words.
+- **Fretboard Animator**: if **Stay at this speed** is on in the song, the animator stays at that speed too. When Build up
+  speed has to download the next speed of a song, it gives you a bar to get ready before it plays.
+- **Open Chord Check**: opening the Tuner keeps your two chords in the order you picked and keeps the chord charts hidden.
+  The practice view no longer opens on top of a round that has started.
+
 ## 2026-12-31 — Fretboard Animator: loop a part, see the next chord sooner
 
 - **Loop this part** and **Build up speed** are in the **Fretboard Animator** now, the same two switches as on the song.

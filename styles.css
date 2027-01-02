@@ -6130,7 +6130,7 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 /* ── "Next up" strip (renderResumeCard, app/shell.js; it was "Pick up where you left off") ──
    One quiet purple-tinted LINE at the top of In class (Jonathan, 2026-12-30; it was a title row over tall cells): the
    title, then up to three equal cells side by side (an unfinished activity that is not already in Today's group · the
-   lesson · one review skill; a Song Journey fills a missing one), then the ×. A cell is a small label with its detail
+   lesson · one review skill · "Pick a song" once caught up), then the ×. A cell is a small label with its detail
    beside it, the name under them, and ONE filled button at the right. They stack below 760px. Session-only, so no
    persistence styling — dismissing it just empties the container. */
 .resume-card{background:var(--purple-bg2);border:1px solid var(--purple-border);
@@ -6151,9 +6151,13 @@ a.jl-song-btn{display:inline-block;text-decoration:none}
 .resume-what strong{grid-row:2;grid-column:1 / -1;color:var(--text);font-size:var(--fs-15);line-height:1.3;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .resume-meta{color:var(--text2);font-size:var(--fs-13);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Three cells: no room beside the label, so the detail goes under the name. */
-.resume-rows:has(> :nth-child(3)) .resume-what{grid-template-columns:minmax(0,1fr)}
-.resume-rows:has(> :nth-child(3)) .resume-meta{white-space:normal}
+/* Three cells: the button sits beside the label, so the name has the cell's whole width (beside the button it was cut
+   off for every review skill), up to three lines, and the detail goes under it. */
+.resume-rows:has(> :nth-child(3)) .resume-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:var(--sp-2) var(--sp-8)}
+.resume-rows:has(> :nth-child(3)) .resume-what{display:contents}
+.resume-rows:has(> :nth-child(3)) .resume-go{grid-row:1;grid-column:2;padding:var(--sp-4) var(--sp-12);min-height:32px}
+.resume-rows:has(> :nth-child(3)) .resume-what strong{-webkit-line-clamp:3;line-clamp:3}
+.resume-rows:has(> :nth-child(3)) .resume-meta{grid-row:3;grid-column:1 / -1;white-space:normal}
 @media(max-width:760px){.resume-card:not([hidden]){grid-template-columns:minmax(0,1fr) auto}
   .resume-close{order:0}.resume-rows{grid-column:1 / -1;grid-auto-flow:row}}
 .resume-go{flex:none;background:var(--purple-accent);color:var(--bg);border:0;font-weight:700;

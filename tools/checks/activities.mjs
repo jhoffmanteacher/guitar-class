@@ -426,6 +426,7 @@ function validateClassActivities() {
           if (!s.video.id || /placeholder/i.test(s.video.id)) { err(`${sWhere}: video.id is missing or a placeholder — verify via oEmbed before shipping (see CLAUDE.md "Videos")`); TALLY.problems++; }
           if (s.video.label) reqEs(sWhere, s.video, 'label');
         }
+        if (s.link) reqEs(sWhere, s.link, 'label');
         /* A drawn strum pattern (step.strum, buildStrum in app.js — ca-46,
            2026-11-03): eight eighth-note slots of D / U / . / - (a stop; no card uses it), starting on a
            strum (the first sequence entry plays at once); every bar names a
